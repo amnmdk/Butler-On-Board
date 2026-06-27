@@ -1,0 +1,11 @@
+{
+  "enabled_by_default": false,
+  "default_engine": "auto",
+  "default_voice": "fr",
+  "max_chars": 500,
+  "output_dir": "/mnt/downloads/assistant/tmp/tts",
+  "espeak_voice": "fr-fr",
+  "espeak_speed": 145,
+  "espeak_amplitude": 120,
+  "_note_piper": "To use Piper TTS (higher quality), install binary at /home/arnold/assistant/tts/piper and model at /home/arnold/assistant/tts/models/fr_FR-upmc-medium.onnx, then set default_engine to piper"
+}

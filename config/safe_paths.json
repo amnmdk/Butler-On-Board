@@ -1,0 +1,39 @@
+{
+  "safe_read_only": [
+    "/home/arnold/Documents",
+    "/home/arnold/Notes",
+    "/srv/media",
+    "/mnt/downloads/complete",
+    "/home/arnold/scripts",
+    "/home/arnold/homelab-ai"
+  ],
+  "safe_read_write": [
+    "/mnt/downloads/assistant",
+    "/mnt/downloads/assistant/documents",
+    "/mnt/downloads/assistant/logs",
+    "/mnt/downloads/assistant/vectordb",
+    "/mnt/downloads/assistant/tmp",
+    "/home/arnold/assistant"
+  ],
+  "blocked_paths": [
+    "/etc",
+    "/boot",
+    "/root",
+    "/proc",
+    "/sys",
+    "/dev",
+    "/srv/data",
+    "/opt",
+    "/home/arnold/.ssh",
+    "/home/arnold/.bash_history",
+    "/home/arnold/.config"
+  ],
+  "blocked_globs": [
+    "*.env",
+    "*.key",
+    "*.pem",
+    "*.p12",
+    "*token*",
+    "*secret*"
+  ]
+}

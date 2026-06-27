@@ -1,0 +1,14 @@
+[Unit]
+Description=Butler MCP server (EXAMPLE - not active)
+After=network.target
+
+[Service]
+Type=simple
+User=arnold
+WorkingDirectory=/home/arnold/assistant/mcp
+ExecStart=/home/arnold/assistant/mcp/.venv/bin/python3 /home/arnold/assistant/mcp/butler_mcp_server.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

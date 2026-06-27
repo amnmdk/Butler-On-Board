@@ -1,0 +1,50 @@
+{
+  "entities": {
+    "salon": {
+      "entity_id": "light.living_room",
+      "domain": "light",
+      "allowed_actions": [
+        "turn_on",
+        "turn_off",
+        "set_brightness",
+        "set_color"
+      ]
+    },
+    "chambre": {
+      "entity_id": "light.bedroom",
+      "domain": "light",
+      "allowed_actions": [
+        "turn_on",
+        "turn_off",
+        "set_brightness",
+        "set_color"
+      ]
+    }
+  },
+  "scenes": {
+    "chambre": {
+      "veilleuse": "scene.bedroom_night_light",
+      "lecture": "scene.bedroom_reading"
+    },
+    "salon": {
+      "lecture": "scene.living_room_reading",
+      "detente": "scene.living_room_relax"
+    }
+  },
+  "sensors": {
+    "capteur_principal": {
+      "metrics": {
+        "temperature": "sensor.main_temperature",
+        "humidity": "sensor.main_humidity"
+      },
+      "domain": "sensor",
+      "room": null,
+      "note": "Replace these sample entity IDs with your Home Assistant entities."
+    }
+  },
+  "colors": {
+    "rouge": [255, 0, 0],
+    "bleu": [0, 0, 255],
+    "vert": [0, 255, 0]
+  }
+}

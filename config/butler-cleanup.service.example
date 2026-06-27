@@ -1,0 +1,10 @@
+[Unit]
+Description=Butler Pi Temporary File Cleanup (EXAMPLE - NOT ACTIVE)
+After=local-fs.target
+
+[Service]
+Type=oneshot
+User=arnold
+ExecStart=/usr/bin/python3 /home/arnold/assistant/scripts/butler_cleanup_tmp.py --apply --days 7
+StandardOutput=append:/mnt/downloads/assistant/logs/butler_cleanup.log
+StandardError=append:/mnt/downloads/assistant/logs/butler_cleanup.log

@@ -1,0 +1,14 @@
+[Unit]
+Description=Butler CLI API service (EXAMPLE - not active)
+After=network.target ollama.service
+
+[Service]
+Type=simple
+User=arnold
+WorkingDirectory=/home/arnold/assistant/scripts
+ExecStart=/usr/bin/python3 /home/arnold/assistant/scripts/butler_cli.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

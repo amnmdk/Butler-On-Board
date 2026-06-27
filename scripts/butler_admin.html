@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Butler Backend</title>
+<style>
+:root{color-scheme:dark;--bg:#090b12;--panel:#11151f;--panel2:#161b27;--line:#2a3140;--text:#f3f7ff;--muted:#9aa6b8;--ok:#34d399;--warn:#fbbf24;--bad:#fb7185;--accent:#7dd3fc}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(140deg,#080a10,#101424 54%,#120b1f);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}.wrap{max-width:1260px;margin:0 auto;padding:22px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}.brand h1{font-size:24px;margin:0}.brand p{margin:4px 0 0;color:var(--muted)}.nav{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:38px;border:1px solid var(--line);border-radius:8px;background:#1b2230;color:var(--text);padding:0 12px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}.btn:hover{border-color:#3d4b62;background:#222b3b}.btn.primary{background:#12324b;border-color:#225d84}.btn.good{background:#123827;border-color:#1f6b4b}.btn.bad{background:#3b1822;border-color:#753044}.btn.warn{background:#3d2c12;border-color:#7a571e}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}.card{grid-column:span 6;border:1px solid var(--line);border-radius:10px;background:rgba(17,21,31,.9);box-shadow:0 20px 60px rgba(0,0,0,.24);overflow:hidden}.card.wide{grid-column:span 12}.card h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin:0;padding:14px 16px;border-bottom:1px solid var(--line);color:#dbe7f7}.body{padding:14px 16px;display:grid;gap:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.stat{border:1px solid var(--line);border-radius:9px;background:var(--panel2);padding:12px}.stat b{display:block;font-size:22px}.stat span{color:var(--muted);font-size:12px}
+.kv{display:grid;grid-template-columns:170px 1fr;gap:8px 12px}.k{color:var(--muted)}.v{word-break:break-word}.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:3px 8px;color:#dbe7f7;background:#121722;font-size:12px}.dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}.ok{background:var(--ok)}.bad{background:var(--bad)}.warn{background:var(--warn)}
+.table{width:100%;border-collapse:collapse}.table th,.table td{border-bottom:1px solid var(--line);padding:9px;text-align:left;vertical-align:top}.table th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:760}.table tr:last-child td{border-bottom:0}.actions{display:flex;gap:6px;flex-wrap:wrap}
+.form{display:grid;grid-template-columns:repeat(12,1fr);gap:10px}.field{grid-column:span 6;display:grid;gap:5px}.field.full{grid-column:span 12}.field.third{grid-column:span 4}.field label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}.field input,.field select,.field textarea{width:100%;min-height:40px;border:1px solid var(--line);border-radius:8px;background:#0b0f17;padding:9px 10px;outline:none}.field textarea{min-height:92px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px}.check{display:flex;align-items:center;gap:9px}.check input{width:18px;height:18px}.log{white-space:pre-wrap;background:#080b11;border:1px solid var(--line);border-radius:8px;padding:10px;max-height:240px;overflow:auto;color:#dbe7f7}
+@media(max-width:860px){.wrap{padding:14px}.top{align-items:flex-start;flex-direction:column}.card,.card.wide{grid-column:span 12}.field,.field.third{grid-column:span 12}.kv{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><h1>Butler Backend</h1><p>Administration locale protegee</p></div>
+    <nav class="nav">
+      <a class="btn" href="/">Interface</a>
+      <a class="btn" href="/face-lab">Face lab</a>
+      <a class="btn primary" href="/face">Visage</a>
+    </nav>
+  </header>
+
+  <main class="grid">
+    <section class="card wide">
+      <h2>Plateforme</h2>
+      <div class="body">
+        <div class="stats" id="stats"></div>
+        <div class="kv" id="serviceKv"></div>
+      </div>
+    </section>
+
+    <section class="card wide">
+      <h2>Comptes utilisateurs</h2>
+      <div class="body"><div id="users"></div></div>
+    </section>
+
+    <section class="card">
+      <h2>Micros et cameras</h2>
+      <div class="body">
+        <form class="form" id="deviceForm">
+          <input type="hidden" id="deviceId">
+          <div class="field third"><label>Type</label><select id="deviceType"><option>microphone</option><option>camera</option><option>speaker</option><option>display</option><option>sensor</option></select></div>
+          <div class="field third"><label>Nom</label><input id="deviceName" placeholder="Micro salon"></div>
+          <div class="field third"><label>Piece</label><input id="deviceLocation" placeholder="Sejour"></div>
+          <div class="field full"><label>URL / Device id</label><input id="deviceUrl" placeholder="http://... ou deviceId navigateur"></div>
+          <div class="field full"><label>Config JSON</label><textarea id="deviceConfig">{}</textarea></div>
+          <div class="field full"><button class="btn primary" type="submit">Sauvegarder device</button></div>
+        </form>
+        <div id="devices"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Routines et actions timees</h2>
+      <div class="body">
+        <form class="form" id="routineForm">
+          <input type="hidden" id="routineId">
+          <div class="field"><label>Nom</label><input id="routineName" placeholder="Extinction soir"></div>
+          <div class="field"><label>Type</label><select id="routineType"><option value="daily">daily</option><option value="interval_minutes">interval_minutes</option><option value="once">once</option></select></div>
+          <div class="field"><label>Valeur</label><input id="routineValue" placeholder="23:00 ou 30"></div>
+          <div class="field check"><input id="routineEnabled" type="checkbox" checked><label>Active</label></div>
+          <div class="field full"><label>Commande Butler</label><textarea id="routineCommand" placeholder="eteins toutes les lumieres"></textarea></div>
+          <div class="field full actions"><button class="btn primary" type="submit">Sauvegarder routine</button><button class="btn" id="runRoutineBtn" type="button">Tester commande</button></div>
+        </form>
+        <div id="routines"></div>
+      </div>
+    </section>
+
+    <section class="card wide">
+      <h2>Integrations services</h2>
+      <div class="body">
+        <form class="form" id="integrationForm">
+          <input type="hidden" id="integrationId">
+          <div class="field third"><label>Type</label><select id="integrationKind"><option>home_assistant</option><option>sonarr</option><option>radarr</option><option>apple_music</option><option>media_player</option></select></div>
+          <div class="field third"><label>Nom</label><input id="integrationName" placeholder="Radarr maison"></div>
+          <div class="field third check"><input id="integrationEnabled" type="checkbox" checked><label>Active</label></div>
+          <div class="field"><label>Base URL</label><input id="integrationBase" placeholder="http://192.168.1.x:7878"></div>
+          <div class="field"><label>API key / token</label><input id="integrationKey" placeholder="cle API"></div>
+          <div class="field full"><label>Config JSON</label><textarea id="integrationConfig">{"rootFolderPath":"/media","qualityProfileId":1,"default_entity_id":"media_player.sejour"}</textarea></div>
+          <div class="field full actions"><button class="btn primary" type="submit">Sauvegarder integration</button><button class="btn" id="testIntegrationBtn" type="button">Tester</button></div>
+        </form>
+        <div id="integrations"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Voix Butler</h2>
+      <div class="body">
+        <form class="form" id="ttsForm">
+          <div class="field"><label>Moteur</label><select id="ttsEngine"><option>auto</option><option>piper</option><option>espeak-ng</option></select></div>
+          <div class="field"><label>Voice</label><input id="ttsVoice" placeholder="fr"></div>
+          <div class="field"><label>Espeak voice</label><input id="ttsEspeak" placeholder="fr-fr"></div>
+          <div class="field"><label>Vitesse</label><input id="ttsSpeed" type="number" min="80" max="260"></div>
+          <div class="field"><label>Hauteur</label><input id="ttsPitch" type="number" min="0" max="99"></div>
+          <div class="field"><label>Volume</label><input id="ttsAmp" type="number" min="20" max="200"></div>
+          <div class="field"><label>Max chars</label><input id="ttsMax" type="number" min="80" max="1600"></div>
+          <div class="field check"><input id="ttsDefault" type="checkbox"><label>TTS par defaut</label></div>
+          <div class="field full"><button class="btn primary" type="submit">Sauvegarder voix</button></div>
+        </form>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Resultat</h2>
+      <div class="body"><pre class="log" id="log">Pret.</pre></div>
+    </section>
+  </main>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let state={info:null,users:[],devices:[],routines:[],integrations:[],tts:{}};
+function esc(v){return String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function log(v){$('log').textContent=typeof v==='string'?v:JSON.stringify(v,null,2);}
+async function api(url,opts={}){const r=await fetch(url,{credentials:'same-origin',...opts});let d={};try{d=await r.json();}catch(e){}if(!r.ok||d.error)throw new Error(d.error||d.message||('HTTP '+r.status));return d;}
+function dot(v){return `<span class="pill"><span class="dot ${v===true?'ok':v===false?'bad':'warn'}"></span>${v===true?'oui':v===false?'non':'n/a'}</span>`;}
+function kv(el,rows){el.innerHTML=rows.map(([k,v])=>`<div class="k">${esc(k)}</div><div class="v">${v}</div>`).join('');}
+function parseJson(id){try{return JSON.parse($(id).value||'{}');}catch(e){throw new Error(id+': JSON invalide');}}
+async function refresh(){
+  const [info,users,devices,routines,integrations,tts]=await Promise.all([
+    api('/api/admin/info'),api('/api/admin/users'),api('/api/admin/devices'),api('/api/admin/routines'),api('/api/admin/integrations'),api('/api/admin/tts/config')
+  ]);
+  state={info,users:users.users||[],devices:devices.devices||[],routines:routines.routines||[],integrations:integrations.integrations||[],tts:tts.config||{}};
+  render();
+}
+function render(){
+  const p=state.info.platform||{}, svc=state.info.service||{}, ha=state.info.home_assistant||{};
+  $('stats').innerHTML=[
+    ['Comptes',p.users_total],['En attente',p.users_pending],['Devices',p.devices_total],['Routines actives',p.routines_enabled],['Integrations',p.integrations_total],['SSE clients',(state.info.sse||{}).clients]
+  ].map(([k,v])=>`<div class="stat"><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('');
+  kv($('serviceKv'),[['service',esc(svc.name)],['actif',esc(svc.active)],['enabled',esc(svc.enabled)],['bind',esc(svc.bind+':'+svc.port)],['database',esc(p.database)],['Home Assistant',dot(ha.reachable)]]);
+  renderUsers();renderDevices();renderRoutines();renderIntegrations();renderTts();
+}
+function renderUsers(){
+  $('users').innerHTML=`<table class="table"><thead><tr><th>ID</th><th>Identifiant</th><th>Nom</th><th>Statut</th><th>Role</th><th>Actions</th></tr></thead><tbody>${state.users.map(u=>`
+    <tr><td>${u.id}</td><td>${esc(u.username)}</td><td>${esc(u.display_name)}</td><td>${esc(u.status)}</td><td>${esc(u.role)}</td><td class="actions">
+      ${u.role==='admin'?'<span class="pill"><span class="dot ok"></span>admin protege</span>':`${u.status==='approved'?'':`<button class="btn good" data-user="${u.id}" data-action="approve">Approuver</button>`}<button class="btn warn" data-user="${u.id}" data-action="pending">Pending</button><button class="btn bad" data-user="${u.id}" data-action="reject">Rejeter</button>`}
+    </td></tr>`).join('')}</tbody></table>`;
+  document.querySelectorAll('[data-user]').forEach(b=>b.onclick=()=>post('/api/admin/users',{id:b.dataset.user,action:b.dataset.action}));
+}
+function renderDevices(){
+  $('devices').innerHTML=`<table class="table"><tbody>${state.devices.map(d=>`<tr><td>${esc(d.type)}</td><td>${esc(d.name)}<br><span class="k">${esc(d.location||'')}</span></td><td>${esc(d.url||'')}</td><td class="actions"><button class="btn" data-edit-device="${d.id}">Edit</button><button class="btn bad" data-del-device="${d.id}">Del</button></td></tr>`).join('')||'<tr><td>Aucun device.</td></tr>'}</tbody></table>`;
+  document.querySelectorAll('[data-edit-device]').forEach(b=>b.onclick=()=>fillDevice(state.devices.find(x=>x.id==b.dataset.editDevice)));
+  document.querySelectorAll('[data-del-device]').forEach(b=>b.onclick=()=>post('/api/admin/devices',{action:'delete',id:b.dataset.delDevice}));
+}
+function renderRoutines(){
+  $('routines').innerHTML=`<table class="table"><tbody>${state.routines.map(r=>`<tr><td>${esc(r.name)}<br><span class="k">${esc(r.schedule_type)} ${esc(r.schedule_value)}</span></td><td>${esc(r.command)}</td><td>${r.enabled?dot(true):dot(false)}</td><td class="actions"><button class="btn" data-edit-routine="${r.id}">Edit</button><button class="btn" data-run-routine="${r.id}">Run</button><button class="btn bad" data-del-routine="${r.id}">Del</button></td></tr>`).join('')||'<tr><td>Aucune routine.</td></tr>'}</tbody></table>`;
+  document.querySelectorAll('[data-edit-routine]').forEach(b=>b.onclick=()=>fillRoutine(state.routines.find(x=>x.id==b.dataset.editRoutine)));
+  document.querySelectorAll('[data-run-routine]').forEach(b=>{const r=state.routines.find(x=>x.id==b.dataset.runRoutine);b.onclick=()=>post('/api/admin/routines',{action:'run',command:r.command});});
+  document.querySelectorAll('[data-del-routine]').forEach(b=>b.onclick=()=>post('/api/admin/routines',{action:'delete',id:b.dataset.delRoutine}));
+}
+function renderIntegrations(){
+  $('integrations').innerHTML=`<table class="table"><thead><tr><th>Type</th><th>Nom</th><th>URL</th><th>Active</th><th>Actions</th></tr></thead><tbody>${state.integrations.map(i=>`<tr><td>${esc(i.kind)}</td><td>${esc(i.name)}</td><td>${esc(i.base_url||'')}</td><td>${i.enabled?dot(true):dot(false)}</td><td class="actions"><button class="btn" data-edit-integ="${i.id}">Edit</button><button class="btn" data-test-integ="${i.id}">Test</button><button class="btn bad" data-del-integ="${i.id}">Del</button></td></tr>`).join('')||'<tr><td>Aucune integration.</td></tr>'}</tbody></table>`;
+  document.querySelectorAll('[data-edit-integ]').forEach(b=>b.onclick=()=>fillIntegration(state.integrations.find(x=>x.id==b.dataset.editInteg)));
+  document.querySelectorAll('[data-test-integ]').forEach(b=>{const i=state.integrations.find(x=>x.id==b.dataset.testInteg);b.onclick=()=>post('/api/admin/integrations',{action:'test',id:i.id,kind:i.kind});});
+  document.querySelectorAll('[data-del-integ]').forEach(b=>b.onclick=()=>post('/api/admin/integrations',{action:'delete',id:b.dataset.delInteg}));
+}
+function renderTts(){const c=state.tts||{};$('ttsEngine').value=c.default_engine||'auto';$('ttsVoice').value=c.default_voice||'fr';$('ttsEspeak').value=c.espeak_voice||'fr-fr';$('ttsSpeed').value=c.espeak_speed||145;$('ttsPitch').value=c.espeak_pitch??50;$('ttsAmp').value=c.espeak_amplitude||120;$('ttsMax').value=c.max_chars||500;$('ttsDefault').checked=!!c.enabled_by_default;}
+async function post(url,data){try{const d=await api(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});log(d.output||d.result||d);await refresh();}catch(e){log(e.message);}}
+function fillDevice(d){$('deviceId').value=d.id;$('deviceType').value=d.type;$('deviceName').value=d.name;$('deviceLocation').value=d.location||'';$('deviceUrl').value=d.url||'';$('deviceConfig').value=JSON.stringify(d.config||{},null,2);}
+function fillRoutine(r){$('routineId').value=r.id;$('routineName').value=r.name;$('routineType').value=r.schedule_type;$('routineValue').value=r.schedule_value;$('routineCommand').value=r.command;$('routineEnabled').checked=!!r.enabled;}
+function fillIntegration(i){$('integrationId').value=i.id;$('integrationKind').value=i.kind;$('integrationName').value=i.name;$('integrationBase').value=i.base_url||'';$('integrationKey').value=i.api_key||'';$('integrationEnabled').checked=!!i.enabled;$('integrationConfig').value=JSON.stringify(i.config||{},null,2);}
+$('deviceForm').onsubmit=e=>{e.preventDefault();post('/api/admin/devices',{id:$('deviceId').value||null,type:$('deviceType').value,name:$('deviceName').value,location:$('deviceLocation').value,url:$('deviceUrl').value,config:parseJson('deviceConfig')});e.target.reset();$('deviceConfig').value='{}';};
+$('routineForm').onsubmit=e=>{e.preventDefault();post('/api/admin/routines',{id:$('routineId').value||null,name:$('routineName').value,schedule_type:$('routineType').value,schedule_value:$('routineValue').value,command:$('routineCommand').value,enabled:$('routineEnabled').checked});};
+$('runRoutineBtn').onclick=()=>post('/api/admin/routines',{action:'run',command:$('routineCommand').value});
+$('integrationForm').onsubmit=e=>{e.preventDefault();post('/api/admin/integrations',{id:$('integrationId').value||null,kind:$('integrationKind').value,name:$('integrationName').value,base_url:$('integrationBase').value,api_key:$('integrationKey').value,enabled:$('integrationEnabled').checked,config:parseJson('integrationConfig')});};
+$('testIntegrationBtn').onclick=()=>post('/api/admin/integrations',{action:'test',kind:$('integrationKind').value,base_url:$('integrationBase').value,api_key:$('integrationKey').value,config:parseJson('integrationConfig')});
+$('ttsForm').onsubmit=e=>{e.preventDefault();post('/api/admin/tts/config',{enabled_by_default:$('ttsDefault').checked,default_engine:$('ttsEngine').value,default_voice:$('ttsVoice').value,espeak_voice:$('ttsEspeak').value,espeak_speed:Number($('ttsSpeed').value),espeak_pitch:Number($('ttsPitch').value),espeak_amplitude:Number($('ttsAmp').value),max_chars:Number($('ttsMax').value)});};
+refresh().catch(e=>log(e.message));
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+[Unit]
+Description=Butler Pi Web Interface (EXAMPLE - NOT ACTIVE)
+After=network.target ollama.service
+Wants=ollama.service
+
+[Service]
+Type=simple
+User=arnold
+WorkingDirectory=/home/arnold/assistant/scripts
+EnvironmentFile=-/home/arnold/assistant/config/butler.env
+ExecStart=/usr/bin/python3 /home/arnold/assistant/scripts/butler_web.py
+Restart=on-failure
+RestartSec=5
+StandardOutput=append:/mnt/downloads/assistant/logs/butler_web.log
+StandardError=append:/mnt/downloads/assistant/logs/butler_web.log
+# The alpha web server binds to 0.0.0.0:8765 for LAN testing.
+# Protect /admin with BUTLER_ADMIN_USER and BUTLER_ADMIN_PASSWORD.
+
+[Install]
+WantedBy=multi-user.target

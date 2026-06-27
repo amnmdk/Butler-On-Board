@@ -1,0 +1,37 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Local runtime state
+backups/
+logs/
+tmp/
+data/
+*.sqlite
+*.sqlite3
+*.db
+*.wav
+*.webm
+*.mp3
+
+# Local secrets and machine-specific config
+.env
+*.env
+!*.env.example
+config/home_assistant.env
+config/*.local.json
+
+# Generated screenshots and Codex workspace artifacts
+outputs/
+work/
+
+# Licensed/private frontend vendor files
+scripts/vendor/MorphSVGPlugin.min.js
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

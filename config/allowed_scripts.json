@@ -1,0 +1,3 @@
+{
+  "_comment": "Map of public script names to absolute paths. Only scripts listed here can be run by run_named_script(). Add entries manually as needed."
+}

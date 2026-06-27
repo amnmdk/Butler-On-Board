@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1d0a35">
+<title>Butler Face Lab</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{width:100%;height:100%;overflow:hidden;background:#180724;color:#fff;font-family:-apple-system,'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;}
+:root{--deep:#17051f;--mid:#34205c;--hot:#921468;--accent:#fff8ff;--panel:rgba(9,5,18,.66);--line:rgba(255,255,255,.15);--muted:rgba(255,255,255,.66);--speed:1;--bg-depth:1;--gbg1:#17051f;--gbg2:#2d0b45;--g1:48,24,101;--g2:139,20,104;--g3:35,17,64;--g4:192,43,123;--g5:11,3,28;--gi:255,248,255;--circle-size:54%;--blending:screen;}
+.app{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto;isolation:isolate;background:#17051f;transform:translateZ(0);}
+.app::before{content:"";position:absolute;inset:-14%;z-index:1;pointer-events:none;background:radial-gradient(circle at 50% 48%,rgba(255,255,255,.052),transparent 30%),radial-gradient(circle at 50% 50%,rgba(4,0,14,.76),rgba(4,0,14,.42) 43%,transparent 76%);}
+.app::after{content:"";position:absolute;inset:-18%;z-index:2;pointer-events:none;opacity:.29;mix-blend-mode:soft-light;background:repeating-radial-gradient(ellipse at 50% 50%,rgba(255,255,255,.044) 0 1px,transparent 1px 10px),repeating-linear-gradient(94deg,rgba(255,255,255,.026) 0 1px,transparent 1px 24px);animation:bgDrift calc(24s / var(--speed)) ease-in-out infinite alternate;}
+.flow{position:absolute;inset:-12%;z-index:1;pointer-events:none;opacity:.28;mix-blend-mode:overlay;background:linear-gradient(118deg,rgba(255,255,255,.06),transparent 34%,rgba(255,255,255,.03) 74%,transparent),radial-gradient(ellipse at 50% 50%,transparent 0 38%,rgba(255,255,255,.05) 39%,transparent 42%);animation:flowDrift calc(34s / var(--speed)) ease-in-out infinite alternate;}
+.gradient-bg{position:absolute;inset:0;z-index:0;overflow:hidden;background:linear-gradient(40deg,var(--gbg1),var(--gbg2));transition:background .7s ease,opacity .7s ease;contain:paint;}
+.gradient-bg::before,.gradient-bg::after{content:"";position:absolute;inset:-18%;pointer-events:none;opacity:calc(.45 * var(--bg-depth));mix-blend-mode:screen;will-change:transform,opacity;}
+.gradient-bg::before{background:radial-gradient(circle at 24% 28%,rgba(var(--g2),.3),transparent 26%),radial-gradient(circle at 78% 72%,rgba(var(--g4),.28),transparent 31%);animation:bgDrift calc(30s / var(--speed)) ease-in-out infinite alternate;}
+.gradient-bg::after{background:linear-gradient(115deg,transparent 12%,rgba(var(--gi),.055) 35%,transparent 56%,rgba(var(--g2),.11) 76%,transparent);animation:flowDrift calc(38s / var(--speed)) ease-in-out infinite alternate;}
+.gradient-bg svg{position:absolute;width:0;height:0;}
+.gradients-container{position:absolute;inset:0;filter:none;transform:scale(1.015);opacity:calc(.58 * var(--bg-depth));}
+.g1,.g2,.g3,.g4,.g5,.interactive{position:absolute;mix-blend-mode:var(--blending);will-change:transform;}
+.g1,.g2,.g3,.g4{width:var(--circle-size);height:var(--circle-size);top:calc(50% - var(--circle-size) / 2);left:calc(50% - var(--circle-size) / 2);}
+.g1{background:radial-gradient(circle at center,rgba(var(--g1),.72) 0,rgba(var(--g1),0) 50%) no-repeat;transform-origin:center center;animation:moveVertical calc(28s / var(--speed)) ease-in-out infinite;}
+.g2{background:radial-gradient(circle at center,rgba(var(--g2),.68) 0,rgba(var(--g2),0) 51%) no-repeat;transform-origin:calc(50% - 360px);animation:moveInCircle calc(24s / var(--speed)) reverse infinite;}
+.g3{background:radial-gradient(circle at center,rgba(var(--g3),.62) 0,rgba(var(--g3),0) 52%) no-repeat;top:calc(50% - var(--circle-size) / 2 + 160px);left:calc(50% - var(--circle-size) / 2 - 430px);transform-origin:calc(50% + 390px);animation:moveInCircle calc(42s / var(--speed)) linear infinite;}
+.g4{background:radial-gradient(circle at center,rgba(var(--g4),.42) 0,rgba(var(--g4),0) 50%) no-repeat;transform-origin:calc(50% - 190px);animation:moveHorizontal calc(38s / var(--speed)) ease-in-out infinite;opacity:.75;}
+.g5{width:calc(var(--circle-size) * 1.8);height:calc(var(--circle-size) * 1.8);top:calc(50% - var(--circle-size));left:calc(50% - var(--circle-size));background:radial-gradient(circle at center,rgba(var(--g5),.75) 0,rgba(var(--g5),0) 50%) no-repeat;transform-origin:calc(50% - 740px) calc(50% + 180px);animation:moveInCircle calc(30s / var(--speed)) ease-in-out infinite;}
+.interactive{width:62%;height:62%;top:-31%;left:-31%;background:radial-gradient(circle at center,rgba(var(--gi),.13) 0,rgba(var(--gi),0) 48%) no-repeat;opacity:.6;}
+.app[data-bg="animated"] .gradient-bg{background:linear-gradient(300deg,rgb(var(--g1)),rgb(var(--g2)),var(--gbg2),rgb(var(--g4)),var(--gbg1));background-size:180% 180%;animation:gradientSlide calc(18s / var(--speed)) ease infinite;}
+.app[data-bg="animated"] .gradients-container{opacity:calc(.16 * var(--bg-depth));}
+.app[data-bg="mesh"] .gradient-bg{background:radial-gradient(circle at 20% 22%,rgba(var(--g2),.42),transparent 28%),radial-gradient(circle at 76% 24%,rgba(var(--g1),.35),transparent 26%),radial-gradient(circle at 62% 76%,rgba(var(--g4),.32),transparent 32%),linear-gradient(140deg,var(--gbg1),var(--gbg2));background-size:145% 145%,130% 130%,150% 150%,100% 100%;animation:meshShift calc(24s / var(--speed)) ease-in-out infinite alternate;}
+.app[data-bg="mesh"] .gradient-bg::before{opacity:calc(.62 * var(--bg-depth));background:radial-gradient(circle at 14% 46%,rgba(var(--g4),.24),transparent 23%),radial-gradient(circle at 86% 38%,rgba(var(--g2),.22),transparent 27%),linear-gradient(104deg,rgba(var(--gi),.05),transparent 29%,rgba(var(--g1),.12),transparent 68%);animation:bgDrift calc(26s / var(--speed)) ease-in-out infinite alternate;}
+.app[data-bg="mesh"] .gradient-bg::after{opacity:calc(.48 * var(--bg-depth));background:conic-gradient(from 70deg at 52% 52%,rgba(var(--g1),.2),transparent 18%,rgba(var(--g2),.16) 30%,transparent 46%,rgba(var(--g4),.14) 65%,transparent 82%,rgba(var(--g1),.2));animation:liquidSpin calc(44s / var(--speed)) ease-in-out infinite alternate;}
+.app[data-bg="mesh"] .gradients-container{opacity:calc(.46 * var(--bg-depth));}
+.app[data-bg="aurora"] .gradient-bg{background:radial-gradient(ellipse at 18% 28%,rgba(var(--g2),.34),transparent 32%),radial-gradient(ellipse at 82% 70%,rgba(var(--g4),.26),transparent 34%),linear-gradient(40deg,var(--gbg1),var(--gbg2));background-size:145% 145%,150% 150%,100% 100%;animation:auroraShift calc(26s / var(--speed)) ease-in-out infinite alternate;}
+.app[data-bg="aurora"] .gradients-container{opacity:calc(.58 * var(--bg-depth));}
+.app[data-bg="psp"] .gradient-bg{background:radial-gradient(ellipse at 48% 52%,rgba(var(--g5),.58),transparent 47%),linear-gradient(105deg,var(--gbg1),var(--gbg2));background-size:128% 128%,100% 100%;animation:pspGround calc(28s / var(--speed)) ease-in-out infinite alternate;}
+.app[data-bg="psp"] .gradient-bg::before{opacity:calc(.72 * var(--bg-depth));background:repeating-radial-gradient(ellipse at 52% 50%,transparent 0 9.5%,rgba(var(--gi),.065) 10.4%,transparent 12.8%),linear-gradient(110deg,rgba(var(--g1),.08),transparent 38%,rgba(var(--g4),.12),transparent 72%);animation:pspWave calc(24s / var(--speed)) ease-in-out infinite alternate;}
+.app[data-bg="psp"] .gradient-bg::after{opacity:calc(.55 * var(--bg-depth));background:linear-gradient(92deg,transparent 5%,rgba(var(--g2),.2) 31%,transparent 48%,rgba(var(--g4),.14) 69%,transparent 94%);animation:pspSlide calc(30s / var(--speed)) ease-in-out infinite alternate;}
+.app[data-bg="psp"] .gradients-container{opacity:calc(.3 * var(--bg-depth));}
+.app[data-bg="mural"] .gradient-bg{background:radial-gradient(ellipse at 50% 58%,rgba(var(--g2),.26),transparent 42%),linear-gradient(180deg,var(--gbg1),var(--gbg2) 54%,var(--gbg1));background-size:130% 155%,100% 100%;animation:muralGround calc(30s / var(--speed)) ease-in-out infinite alternate;}
+.app[data-bg="mural"] .gradient-bg::before{opacity:calc(.78 * var(--bg-depth));mix-blend-mode:screen;background:repeating-linear-gradient(90deg,transparent 0 34px,rgba(var(--gi),.035) 35px,rgba(var(--g2),.05) 37px,transparent 43px),radial-gradient(ellipse at 50% 88%,rgba(var(--g4),.24),transparent 44%),radial-gradient(ellipse at 50% 12%,rgba(var(--gi),.08),transparent 42%);animation:muralRise calc(20s / var(--speed)) linear infinite;}
+.app[data-bg="mural"] .gradient-bg::after{opacity:calc(.64 * var(--bg-depth));mix-blend-mode:screen;background:radial-gradient(ellipse at 28% 71%,rgba(var(--gi),.13),transparent 12%),radial-gradient(ellipse at 46% 65%,rgba(var(--g2),.2),transparent 14%),radial-gradient(ellipse at 62% 72%,rgba(var(--g4),.17),transparent 13%),radial-gradient(ellipse at 78% 66%,rgba(var(--gi),.09),transparent 11%),linear-gradient(90deg,transparent 8%,rgba(var(--gi),.055) 20%,transparent 32%,rgba(var(--gi),.06) 52%,transparent 68%,rgba(var(--gi),.045) 82%,transparent 94%);animation:muralPulse calc(12s / var(--speed)) ease-in-out infinite alternate;}
+.app[data-bg="mural"] .gradients-container{opacity:calc(.18 * var(--bg-depth));}
+.app[data-bg="liquid"] .gradient-bg{background:linear-gradient(135deg,var(--gbg1),rgb(var(--g3)) 38%,var(--gbg2) 72%,var(--gbg1));background-size:150% 150%;animation:gradientSlide calc(24s / var(--speed)) ease-in-out infinite;}
+.app[data-bg="liquid"] .gradient-bg::before{opacity:calc(.78 * var(--bg-depth));background:conic-gradient(from 120deg at 50% 50%,rgba(var(--g2),.26),transparent 16%,rgba(var(--g4),.22) 31%,transparent 49%,rgba(var(--g1),.24) 66%,transparent 84%,rgba(var(--g2),.26));animation:liquidSpin calc(28s / var(--speed)) ease-in-out infinite alternate;}
+.app[data-bg="liquid"] .gradient-bg::after{opacity:calc(.62 * var(--bg-depth));background:radial-gradient(ellipse at 24% 45%,rgba(var(--gi),.12),transparent 21%),radial-gradient(ellipse at 72% 58%,rgba(var(--g4),.18),transparent 26%),linear-gradient(112deg,transparent 8%,rgba(var(--gi),.065) 28%,transparent 43%,rgba(var(--g2),.12) 62%,transparent 86%);animation:liquidDrift calc(24s / var(--speed)) ease-in-out infinite alternate;}
+.app[data-bg="liquid"] .gradients-container{opacity:calc(.52 * var(--bg-depth));transform:scale(1.06);}
+.app[data-bg="silk"] .gradient-bg{background:linear-gradient(120deg,var(--gbg1),var(--gbg2));background-size:170% 170%;animation:silkGround calc(24s / var(--speed)) ease-in-out infinite alternate;}
+.app[data-bg="silk"] .gradient-bg::before{opacity:calc(.7 * var(--bg-depth));background:repeating-linear-gradient(118deg,transparent 0 5%,rgba(var(--gi),.06) 6%,transparent 12%),linear-gradient(105deg,rgba(var(--g1),.18),transparent 34%,rgba(var(--g4),.17),transparent 70%);animation:silkFlow calc(26s / var(--speed)) ease-in-out infinite alternate;}
+.app[data-bg="silk"] .gradient-bg::after{opacity:calc(.55 * var(--bg-depth));background:radial-gradient(ellipse at 18% 32%,rgba(var(--g2),.26),transparent 34%),radial-gradient(ellipse at 82% 67%,rgba(var(--g4),.23),transparent 37%),linear-gradient(64deg,transparent 18%,rgba(var(--gi),.055) 34%,transparent 52%,rgba(var(--gi),.04) 68%,transparent 84%);animation:flowDrift calc(34s / var(--speed)) ease-in-out infinite alternate;}
+.app[data-bg="silk"] .gradients-container{opacity:calc(.24 * var(--bg-depth));}
+.app[data-bg="void"] .gradient-bg{background:radial-gradient(circle at 50% 48%,rgba(var(--g2),.18),transparent 30%),linear-gradient(150deg,var(--gbg1),rgb(4,0,14));background-size:125% 125%,100% 100%;animation:voidBreath calc(32s / var(--speed)) ease-in-out infinite alternate;}
+.app[data-bg="void"] .gradient-bg::before{opacity:calc(.18 * var(--bg-depth));}
+.app[data-bg="void"] .gradient-bg::after{opacity:calc(.2 * var(--bg-depth));}
+.app[data-bg="void"] .gradients-container{opacity:calc(.12 * var(--bg-depth));}
+.app[data-bg="nebula"] .gradient-bg{background:radial-gradient(ellipse at 24% 28%,rgba(var(--g4),.34),transparent 30%),radial-gradient(ellipse at 78% 66%,rgba(var(--g2),.3),transparent 34%),radial-gradient(circle at 50% 52%,rgba(var(--g1),.22),transparent 40%),linear-gradient(150deg,var(--gbg1),var(--gbg2));background-size:150% 150%,155% 155%,130% 130%,100% 100%;animation:nebulaSweep calc(34s / var(--speed)) ease-in-out infinite alternate;}
+.app[data-bg="nebula"] .gradient-bg::before{opacity:calc(.62 * var(--bg-depth));background:radial-gradient(circle at 18% 20%,rgba(var(--gi),.09),transparent 2px),radial-gradient(circle at 74% 34%,rgba(var(--gi),.08),transparent 1.5px),radial-gradient(circle at 58% 82%,rgba(var(--gi),.075),transparent 1.5px),linear-gradient(112deg,transparent 10%,rgba(var(--gi),.04) 32%,transparent 62%,rgba(var(--g4),.11) 82%,transparent);background-size:180px 180px,220px 220px,260px 260px,100% 100%;animation:starDrift calc(48s / var(--speed)) linear infinite;}
+.app[data-bg="nebula"] .gradient-bg::after{opacity:calc(.5 * var(--bg-depth));background:conic-gradient(from 220deg at 50% 50%,transparent,rgba(var(--g2),.18),transparent 35%,rgba(var(--g4),.13),transparent 70%);animation:liquidSpin calc(40s / var(--speed)) ease-in-out infinite alternate;}
+.app[data-bg="nebula"] .gradients-container{opacity:calc(.34 * var(--bg-depth));}
+.app[data-bg="carbon"] .gradient-bg{background:linear-gradient(120deg,var(--gbg1),var(--gbg2) 52%,var(--gbg1));background-size:165% 165%;animation:carbonSlide calc(26s / var(--speed)) ease-in-out infinite alternate;}
+.app[data-bg="carbon"] .gradient-bg::before{opacity:calc(.64 * var(--bg-depth));background:repeating-linear-gradient(90deg,transparent 0 44px,rgba(var(--gi),.026) 45px,transparent 50px),linear-gradient(104deg,transparent 8%,rgba(var(--g4),.12) 34%,transparent 52%,rgba(var(--g2),.14) 76%,transparent 94%);animation:pspSlide calc(30s / var(--speed)) ease-in-out infinite alternate;}
+.app[data-bg="carbon"] .gradient-bg::after{opacity:calc(.44 * var(--bg-depth));background:radial-gradient(ellipse at 18% 40%,rgba(var(--g1),.22),transparent 35%),radial-gradient(ellipse at 82% 62%,rgba(var(--g4),.18),transparent 38%);animation:flowDrift calc(38s / var(--speed)) ease-in-out infinite alternate;}
+.app[data-bg="carbon"] .gradients-container{opacity:calc(.2 * var(--bg-depth));}
+.app[data-bg="prism"] .gradient-bg{background:linear-gradient(125deg,var(--gbg1),rgba(var(--g1),.84),var(--gbg2),rgba(var(--g4),.55),var(--gbg1));background-size:220% 220%;animation:prismPan calc(20s / var(--speed)) ease-in-out infinite;}
+.app[data-bg="prism"] .gradient-bg::before{opacity:calc(.58 * var(--bg-depth));background:linear-gradient(58deg,transparent 0 18%,rgba(var(--gi),.07) 28%,transparent 42%,rgba(var(--g2),.12) 58%,transparent 76%),linear-gradient(118deg,transparent 4%,rgba(var(--g4),.13) 30%,transparent 54%,rgba(var(--g1),.1) 82%,transparent);animation:silkFlow calc(22s / var(--speed)) ease-in-out infinite alternate;}
+.app[data-bg="prism"] .gradient-bg::after{opacity:calc(.48 * var(--bg-depth));background:radial-gradient(circle at 30% 36%,rgba(var(--gi),.1),transparent 20%),radial-gradient(circle at 74% 70%,rgba(var(--g4),.16),transparent 28%);animation:bgDrift calc(24s / var(--speed)) ease-in-out infinite alternate;}
+.app[data-bg="prism"] .gradients-container{opacity:calc(.24 * var(--bg-depth));}
+.mural-streams{display:none;position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none;mix-blend-mode:screen;}
+.mural-streams span{position:absolute;bottom:-22%;left:calc(var(--x) * 1%);width:clamp(22px,calc(var(--w) * 1vw),72px);height:calc(var(--h) * 1%);border-radius:48% 48% 16% 16% / 42% 42% 12% 12%;opacity:calc(var(--o) * var(--bg-depth));background:linear-gradient(180deg,transparent,rgba(var(--gi),.13) 20%,rgba(var(--g2),.22) 58%,rgba(var(--g4),.09) 78%,transparent);filter:blur(10px);transform:translate3d(0,8%,0) scaleY(.92);animation:muralColumn calc(var(--d) * 1s / var(--speed)) ease-in-out infinite alternate;animation-delay:calc(var(--delay) * -1s);}
+.mural-streams span::before{content:"";position:absolute;left:50%;bottom:20%;width:58%;height:22%;border-radius:50%;transform:translateX(-50%);background:radial-gradient(ellipse at center,rgba(var(--gi),.16),transparent 66%);}
+.app[data-bg="mural"] .mural-streams{display:block;}
+.topbar,.stage,.rail{position:relative;z-index:3;}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 22px;pointer-events:none;}
+.brand{display:flex;align-items:baseline;gap:12px;}
+.brand strong{font-size:14px;letter-spacing:.12em;text-transform:uppercase;font-weight:760;}
+.brand span,.count{font-size:12px;color:var(--muted);}
+.home{pointer-events:auto;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:8px 11px;font-size:12px;background:rgba(255,255,255,.045);}
+.home:hover{color:#fff;border-color:rgba(255,255,255,.34);}
+.stage{min-height:0;display:grid;place-items:center;padding:0 22px 8px;}
+.viewer{min-width:0;height:100%;display:grid;place-items:center;position:relative;width:100%;}
+.face-wrap{width:min(74vmin,650px);height:min(74vmin,650px);display:grid;place-items:center;transition:transform .22s ease,opacity .18s ease;transform:translateZ(0);backface-visibility:hidden;}
+.face-wrap.bump{transform:scale(.99);opacity:.92;}
+.face{width:100%;height:100%;overflow:visible;display:block;transform:translateZ(0);backface-visibility:hidden;}
+.face *{vector-effect:non-scaling-stroke;}
+.svg-line{fill:none;stroke:var(--accent);stroke-linecap:round;stroke-linejoin:round;}
+.halo-wide{opacity:.055;}
+.halo-mid{opacity:.13;}
+.face-fill{fill:rgba(7,0,20,.38);}
+.face-depth{fill:none;stroke:rgba(255,255,255,.09);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
+.face-shade{fill:rgba(255,255,255,.025);}
+.svg-eye{fill:var(--accent);}
+.eye-soft{fill:rgba(255,248,255,.16);}
+.ambient{fill:none;stroke:rgba(255,255,255,.07);stroke-width:2;stroke-linecap:round;}
+.fx-layer{pointer-events:none;}
+.fx-tear,.fx-sweat{fill:var(--accent);opacity:0;}
+.fx-mark{fill:none;stroke:var(--accent);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;opacity:0;}
+.fx-laugh{fill:var(--accent);font-size:24px;font-weight:820;letter-spacing:.04em;opacity:0;text-anchor:middle;font-family:-apple-system,'Segoe UI',system-ui,sans-serif;}
+.fx-breath{fill:none;stroke:var(--accent);stroke-width:5;stroke-linecap:round;opacity:0;}
+.meta{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:rgba(8,5,18,.44);border:1px solid var(--line);border-radius:8px;padding:9px 12px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);}
+.meta .num{font-weight:820;font-size:13px;letter-spacing:.08em;color:#fff;}
+.meta .name{font-size:12px;color:var(--muted);white-space:nowrap;}
+.rail{padding:8px 18px 16px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:end;}
+.emotions{min-width:0;display:flex;gap:7px;overflow-x:auto;scrollbar-width:thin;padding:0 6px 2px 0;contain:paint;mask-image:linear-gradient(90deg,#000 0 calc(100% - 38px),transparent);}
+.emotion-btn{flex:0 0 auto;height:38px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.055);color:rgba(255,255,255,.76);font-size:12px;font-weight:720;cursor:pointer;padding:0 12px;}
+.emotion-btn:hover{background:rgba(255,255,255,.12);color:#fff;}
+.emotion-btn.active{background:#fff;color:#1d0b2e;border-color:#fff;}
+.controls{justify-self:end;max-width:min(100%,920px);display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:thin;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);}
+.controls label{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);white-space:nowrap;}
+.controls input{accent-color:#fff;}
+.controls button,.controls select{border:1px solid var(--line);border-radius:7px;background:rgba(255,255,255,.08);color:#fff;padding:7px 9px;font-size:12px;cursor:pointer;}
+.controls input[type="color"]{width:34px;height:31px;border:1px solid var(--line);border-radius:7px;background:rgba(255,255,255,.08);padding:3px;cursor:pointer;}
+.controls input[type="color"]::-webkit-color-swatch-wrapper{padding:0;}
+.controls input[type="color"]::-webkit-color-swatch{border:0;border-radius:5px;}
+.controls input[type="range"]{width:62px;accent-color:#fff;cursor:pointer;}
+.controls button.active{background:#fff;color:#1d0b2e;border-color:#fff;}
+@keyframes bgDrift{0%{transform:translate3d(-1.2%,.7%,0) scale(1.012) rotate(-.2deg);}100%{transform:translate3d(1.2%,-.9%,0) scale(1.032) rotate(.3deg);}}
+@keyframes flowDrift{0%{transform:translate3d(.7%,-.6%,0) scale(1.02);}100%{transform:translate3d(-1.1%,1%,0) scale(1.04);}}
+@keyframes gradientSlide{0%{background-position:0% 50%;}50%{background-position:100% 50%;}100%{background-position:0% 50%;}}
+@keyframes auroraShift{0%{background-position:10% 22%,82% 72%,50% 50%;}50%{background-position:28% 34%,68% 56%,50% 50%;}100%{background-position:18% 18%,86% 78%,50% 50%;}}
+@keyframes meshShift{0%{background-position:8% 20%,78% 24%,60% 70%,50% 50%;}50%{background-position:22% 34%,64% 36%,72% 62%,50% 50%;}100%{background-position:14% 26%,84% 18%,54% 82%,50% 50%;}}
+@keyframes pspGround{0%{background-position:46% 52%,50% 50%;}100%{background-position:54% 48%,50% 50%;}}
+@keyframes muralGround{0%{background-position:50% 58%,50% 50%;}100%{background-position:50% 48%,50% 50%;}}
+@keyframes silkGround{0%{background-position:0% 50%;}100%{background-position:100% 46%;}}
+@keyframes voidBreath{0%{background-position:50% 48%,50% 50%;filter:saturate(.92) brightness(.94);}100%{background-position:52% 50%,50% 50%;filter:saturate(1.08) brightness(1.04);}}
+@keyframes nebulaSweep{0%{background-position:18% 24%,84% 68%,50% 50%,50% 50%;}50%{background-position:34% 36%,66% 54%,48% 58%,50% 50%;}100%{background-position:20% 18%,78% 78%,54% 44%,50% 50%;}}
+@keyframes starDrift{0%{background-position:0 0,40px 20px,80px 90px,50% 50%;}100%{background-position:180px 180px,260px 240px,340px 350px,50% 50%;}}
+@keyframes carbonSlide{0%{background-position:0% 50%;}100%{background-position:100% 50%;}}
+@keyframes prismPan{0%{background-position:0% 50%;}50%{background-position:100% 42%;}100%{background-position:0% 50%;}}
+@keyframes moveInCircle{0%{transform:rotate(0deg);}50%{transform:rotate(180deg);}100%{transform:rotate(360deg);}}
+@keyframes moveVertical{0%{transform:translateY(-42%);}50%{transform:translateY(38%);}100%{transform:translateY(-42%);}}
+@keyframes moveHorizontal{0%{transform:translateX(-42%) translateY(-9%);}50%{transform:translateX(42%) translateY(10%);}100%{transform:translateX(-42%) translateY(-9%);}}
+@keyframes pspWave{0%{transform:translate3d(-2%,1%,0) scale(1.02) rotate(-1deg);}100%{transform:translate3d(2%,-1%,0) scale(1.08) rotate(1.2deg);}}
+@keyframes pspSlide{0%{transform:translateX(-4%) skewX(-8deg);}100%{transform:translateX(4%) skewX(7deg);}}
+@keyframes muralRise{0%{transform:translateY(3%) scaleY(1.02);}100%{transform:translateY(-3%) scaleY(1.08);}}
+@keyframes muralPulse{0%{transform:translate3d(-1%,1.4%,0) scale(1);opacity:.38;}100%{transform:translate3d(1%,-1%,0) scale(1.05);opacity:.66;}}
+@keyframes muralColumn{0%{transform:translate3d(0,9%,0) scaleY(.9);opacity:calc(var(--o) * .62 * var(--bg-depth));}100%{transform:translate3d(0,-8%,0) scaleY(1.08);opacity:calc(var(--o) * var(--bg-depth));}}
+@keyframes liquidSpin{0%{transform:translate3d(-2%,1%,0) rotate(-8deg) scale(1.02);}100%{transform:translate3d(2%,-1%,0) rotate(10deg) scale(1.08);}}
+@keyframes liquidDrift{0%{transform:translate3d(1.5%,-1%,0) scale(1.02);}100%{transform:translate3d(-1.5%,1.2%,0) scale(1.07);}}
+@keyframes silkFlow{0%{transform:translate3d(-2.5%,1%,0) skewX(-3deg) scale(1.02);}100%{transform:translate3d(2.5%,-1%,0) skewX(3deg) scale(1.05);}}
+@media(max-width:820px){.topbar{padding:14px;}.brand span{display:none;}.stage{padding:0 8px;}.face-wrap{width:min(84vmin,520px);height:min(84vmin,520px);}.meta{bottom:8px;}.rail{grid-template-columns:1fr;padding:8px 12px 14px;}.controls{justify-self:stretch;max-width:100%;justify-content:space-between;overflow-x:auto;}.home{display:none;}.emotion-btn{height:36px;}.brand strong{font-size:12px;}}
+@media(prefers-reduced-motion:reduce){.app::after,.flow{animation:none!important;}}
+</style>
+</head>
+<body>
+<main class="app" id="app" data-bg="aurora">
+  <div class="gradient-bg" aria-hidden="true">
+    <svg xmlns="http://www.w3.org/2000/svg" focusable="false">
+      <defs>
+        <filter id="goo">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="blur" />
+          <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 11 -5" result="goo" />
+          <feBlend in="SourceGraphic" in2="goo" />
+        </filter>
+      </defs>
+    </svg>
+    <div class="gradients-container">
+      <div class="g1"></div>
+      <div class="g2"></div>
+      <div class="g3"></div>
+      <div class="g4"></div>
+      <div class="g5"></div>
+      <div class="interactive" id="interactiveGradient"></div>
+    </div>
+    <div class="mural-streams" aria-hidden="true">
+      <span style="--x:3;--w:3.2;--h:92;--o:.22;--d:16;--delay:1"></span>
+      <span style="--x:10;--w:2.4;--h:75;--o:.17;--d:19;--delay:4"></span>
+      <span style="--x:18;--w:4.4;--h:105;--o:.23;--d:21;--delay:8"></span>
+      <span style="--x:27;--w:2.8;--h:86;--o:.16;--d:18;--delay:2"></span>
+      <span style="--x:36;--w:4.9;--h:118;--o:.25;--d:23;--delay:9"></span>
+      <span style="--x:45;--w:2.2;--h:70;--o:.15;--d:17;--delay:6"></span>
+      <span style="--x:53;--w:5.3;--h:126;--o:.28;--d:24;--delay:12"></span>
+      <span style="--x:63;--w:3.1;--h:82;--o:.18;--d:20;--delay:3"></span>
+      <span style="--x:72;--w:4.7;--h:112;--o:.24;--d:22;--delay:10"></span>
+      <span style="--x:82;--w:2.6;--h:76;--o:.16;--d:18;--delay:5"></span>
+      <span style="--x:90;--w:3.9;--h:98;--o:.21;--d:21;--delay:13"></span>
+      <span style="--x:97;--w:2.8;--h:84;--o:.17;--d:19;--delay:7"></span>
+    </div>
+  </div>
+  <div class="flow" aria-hidden="true"></div>
+  <header class="topbar">
+    <div class="brand"><strong>Butler Face Lab</strong><span>Modèle 05 retenu</span></div>
+    <div class="count" id="statusLabel">05 / solo</div>
+    <a class="home" href="/face">Retour /face</a>
+  </header>
+  <section class="stage" aria-label="Visage Butler">
+    <div class="viewer">
+      <div class="face-wrap" id="faceWrap">
+        <svg id="faceSvg" class="face" viewBox="0 0 400 400" role="img" aria-label="Modèle 05 Butler"></svg>
+      </div>
+      <div class="meta"><span class="num">N° 05</span><span class="name">Capsule Butler</span></div>
+    </div>
+  </section>
+  <footer class="rail">
+    <div class="emotions" id="emotions" aria-label="Émotions"></div>
+    <div class="controls">
+      <button id="demo" type="button">Démo transitions</button>
+      <label><input id="lifeToggle" type="checkbox" checked> Vivant</label>
+      <label><input id="motionToggle" type="checkbox" checked> Respiration</label>
+      <label>Style <select id="bgSelect"><option value="aurora">Aurora</option><option value="animated">Gradient</option><option value="mesh">Mesh</option><option value="psp">PSP Flow</option><option value="mural">Mural</option><option value="liquid">Liquid</option><option value="silk">Silk</option><option value="void">Void</option><option value="nebula">Nebula</option><option value="carbon">Carbon</option><option value="prism">Prism</option></select></label>
+      <label>Palette <select id="paletteSelect"><option value="violet">Violet Core</option><option value="carbonBlue">Carbon Blue</option><option value="indigo">Indigo</option><option value="cyanTeal">Cyan Teal</option><option value="lagoon">Lagoon</option><option value="emerald">Emerald</option><option value="rosewood">Rosewood</option><option value="ember">Ember</option><option value="gold">Gold</option><option value="arctic">Arctic</option><option value="graphite">Graphite</option><option value="muralSoul">Mural Soul</option><option value="custom">Custom</option></select></label>
+      <label>A <input id="bgColorA" type="color" value="#17051f" aria-label="Couleur fond A"></label>
+      <label>B <input id="bgColorB" type="color" value="#2d0b45" aria-label="Couleur fond B"></label>
+      <label>Flux <input id="bgSpeed" type="range" min="0.4" max="1.8" step="0.1" value="1"></label>
+      <label>Éclat <input id="bgDepth" type="range" min="0.65" max="1.45" step="0.05" value="1"></label>
+    </div>
+  </footer>
+</main>
+<script src="/vendor/gsap.min.js?v=20260624"></script>
+<script src="/vendor/MorphSVGPlugin.min.js?v=20260624"></script>
+<script>
+(function(){
+  const svgNS='http://www.w3.org/2000/svg';
+  const $=id=>document.getElementById(id);
+  const backgroundOptions=['aurora','animated','mesh','psp','mural','liquid','silk','void','nebula','carbon','prism'];
+  const palettes={
+    violet:{base:['#17051f','#34205c','#921468','#fff8ff'],bg:['#17051f','#2d0b45'],g:['48,24,101','139,20,104','35,17,64','192,43,123','11,3,28','255,248,255']},
+    carbonBlue:{base:['#05070c','#0f2a4d','#0f62fe','#edf5ff'],bg:['#05070c','#001d6c'],g:['0,45,156','15,98,254','6,23,39','51,177,255','0,0,0','237,245,255']},
+    indigo:{base:['#08071b','#1c0f30','#6929c4','#f6f2ff'],bg:['#08071b','#31135e'],g:['49,19,94','105,41,196','28,15,48','165,110,255','4,3,15','246,242,255']},
+    cyanTeal:{base:['#031017','#073a42','#08bdba','#e5fbff'],bg:['#031017','#004144'],g:['0,83,154','0,125,121','6,23,39','51,177,255','2,10,14','229,251,255']},
+    lagoon:{base:['#041518','#0a3b45','#1192e8','#effcff'],bg:['#041518','#005d5d'],g:['0,93,93','17,146,232','6,23,39','61,219,217','2,14,17','239,252,255']},
+    emerald:{base:['#061408','#12361d','#24a148','#defbe6'],bg:['#061408','#0e6027'],g:['14,96,39','36,161,72','7,25,8','111,220,140','3,12,4','222,251,230']},
+    rosewood:{base:['#170611','#4a0c25','#d02670','#fff0f7'],bg:['#170611','#510224'],g:['81,2,36','208,38,112','42,10,24','255,126,182','14,4,10','255,240,247']},
+    ember:{base:['#1b0b05','#52240f','#ff832b','#fff2e8'],bg:['#1b0b05','#74330c'],g:['116,51,12','255,131,43','55,21,6','241,194,27','20,7,3','255,242,232']},
+    gold:{base:['#17110a','#4a3218','#d1a04f','#fff7e8'],bg:['#17110a','#5a3612'],g:['90,54,18','209,160,79','47,32,19','255,214,130','18,11,6','255,247,232']},
+    arctic:{base:['#040d18','#0f2b46','#78a9ff','#f8fbff'],bg:['#040d18','#102a44'],g:['0,45,156','69,137,255','6,23,39','130,207,255','2,8,15','248,251,255']},
+    graphite:{base:['#050507','#161616','#525252','#f4f4f4'],bg:['#050507','#262626'],g:['33,39,42','82,82,82','18,22,25','162,169,176','0,0,0','244,244,244']},
+    muralSoul:{base:['#090212','#26103a','#7f4acc','#fff8ff'],bg:['#090212','#24133a'],g:['38,16,58','127,74,204','12,4,28','190,149,255','3,0,12','255,248,255']}
+  };
+  const paletteAliases={blue:'carbonBlue',green:'emerald',warm:'rosewood',ice:'arctic'};
+  let activeAccent=palettes.violet.base[3];
+  let backgroundSpeed=1;
+  let backgroundDepth=1;
+  function clamp(value,min,max){
+    return Math.max(min,Math.min(max,value));
+  }
+  function validHex(value){
+    return /^#[0-9a-f]{6}$/i.test(value||'');
+  }
+  function rgbFromHex(hex){
+    const value=validHex(hex)?hex:'#17051f';
+    return [parseInt(value.slice(1,3),16),parseInt(value.slice(3,5),16),parseInt(value.slice(5,7),16)];
+  }
+  function hexFromRgb(rgb){
+    return '#'+rgb.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+  }
+  function rgbString(rgb){
+    return rgb.map(v=>Math.max(0,Math.min(255,Math.round(v)))).join(',');
+  }
+  function mixRgb(a,b,t){
+    return a.map((v,i)=>v+(b[i]-v)*t);
+  }
+  function applyPaletteObject(p){
+    document.documentElement.style.setProperty('--deep',p.base[0]);
+    document.documentElement.style.setProperty('--mid',p.base[1]);
+    document.documentElement.style.setProperty('--hot',p.base[2]);
+    document.documentElement.style.setProperty('--accent',p.base[3]);
+    document.documentElement.style.setProperty('--gbg1',p.bg[0]);
+    document.documentElement.style.setProperty('--gbg2',p.bg[1]);
+    ['--g1','--g2','--g3','--g4','--g5','--gi'].forEach((key,i)=>document.documentElement.style.setProperty(key,p.g[i]));
+  }
+  function resolvePaletteName(name){
+    return palettes[name]?name:(paletteAliases[name]||'violet');
+  }
+  const emotionOrder=[
+    'idle','attentive','deepListening','happy','joy','laugh','amused','speaking','whisper',
+    'thinking','processing','analyzing','focused','searching','checking','found','notFound','curious','surprised','amazed','confused',
+    'skeptical','hesitant','concerned','worried','sad','sorry','embarrassed','shy',
+    'tired','sleepy','bored','waiting','standby','wake','calm','zen','reassuring','empathetic','approval','decline',
+    'greeting','wink','proud','confident','alert','alarm','fear','stress','frustrated',
+    'annoyed','disappointed','relieved','grateful','celebrate','touched','secret',
+    'mischievous','permission','blocked','secure','privacy','download','upload','composing',
+    'reading','scheduling','reminding','handoff','lowBattery','charging','maintenance',
+    'success','failure','instruction','command','learning','error','offline'
+  ];
+  const emotionLabels={
+    idle:'Repos',attentive:'Écoute',deepListening:'Écoute+',happy:'Content',joy:'Joie',laugh:'Rire',amused:'Amusé',
+    speaking:'Parole',whisper:'Chuchote',thinking:'Réflexion',processing:'Traitement',analyzing:'Analyse',
+    focused:'Focus',searching:'Recherche',checking:'Vérifie',found:'Trouvé',notFound:'Introuvable',
+    curious:'Curieux',surprised:'Surpris',amazed:'Émerveillé',confused:'Confus',
+    skeptical:'Doute',hesitant:'Hésitant',concerned:'Concerné',worried:'Inquiet',sad:'Triste',
+    sorry:'Désolé',embarrassed:'Gêné',shy:'Timide',tired:'Fatigue',sleepy:'Somnolent',bored:'Ennui',
+    waiting:'Attente',standby:'Veille',wake:'Réveil',calm:'Calme',zen:'Zen',reassuring:'Rassurant',empathetic:'Empathie',approval:'Oui',decline:'Non doux',
+    greeting:'Accueil',wink:'Clin d’œil',proud:'Fier',confident:'Confiant',alert:'Alerte',alarm:'Urgence',
+    fear:'Peur',stress:'Stress',frustrated:'Frustré',annoyed:'Agacé',disappointed:'Déçu',
+    relieved:'Soulagé',grateful:'Merci',celebrate:'Bravo',touched:'Touché',secret:'Secret',
+    mischievous:'Malicieux',permission:'Permission',blocked:'Bloqué',secure:'Sécurité',privacy:'Privé',
+    download:'Télécharge',upload:'Envoie',composing:'Rédige',reading:'Lecture',scheduling:'Agenda',
+    reminding:'Rappel',handoff:'Transfert',lowBattery:'Batterie',charging:'Recharge',maintenance:'Maintenance',
+    success:'Succès',failure:'Échec',instruction:'Instruction',command:'Commande',learning:'Apprend',
+    error:'Erreur',offline:'Offline'
+  };
+  const headOuter='M 126 74 H 274 C 315 74 337 106 337 154 V 246 C 337 294 315 326 274 326 H 126 C 85 326 63 294 63 246 V 154 C 63 106 85 74 126 74 Z';
+  const headInner='M 130 90 H 270 C 303 90 320 115 320 158 V 242 C 320 285 303 310 270 310 H 130 C 97 310 80 285 80 242 V 158 C 80 115 97 90 130 90 Z';
+  const headShade='M 111 116 C 133 97 168 96 200 96 C 232 96 267 97 289 116 C 303 128 310 150 310 176 V 225 C 286 210 256 205 200 205 C 144 205 114 210 90 225 V 176 C 90 150 97 128 111 116 Z';
+  const lifeMoods=['attentive','curious','happy','thinking','processing','waiting','learning','calm','reassuring','wink'];
+  let emotion='idle', demoTimer=null, emotionTl=null, gradientFrame=null, lifeTimer=null, lifeReturnTimer=null, lifeEnabled=true;
+  if(window.gsap && window.MorphSVGPlugin) gsap.registerPlugin(MorphSVGPlugin);
+
+  function el(name, attrs={}, cls=''){
+    const node=document.createElementNS(svgNS,name);
+    Object.entries(attrs).forEach(([k,v])=>node.setAttribute(k,v));
+    if(cls) node.setAttribute('class',cls);
+    return node;
+  }
+  const path=(d,cls)=>el('path',{d},cls);
+  function fmt(n){const v=Number.parseFloat(n); if(Number.isInteger(v)) return String(v); return v.toFixed(2).replace(/0+$/,'').replace(/\.$/,'');}
+  function mirrorD(d){return d.replace(/-?\d+(?:\.\d+)?/g,(num,i,str)=>{
+    const before=str.slice(0,i).trim();
+    const tokens=before.split(/[\s,]+/).filter(Boolean);
+    const cmd=tokens[tokens.length-1];
+    const coordIndex=tokens.filter(t=>/^-?\d/.test(t)).length;
+    const n=Number(num);
+    if(cmd==='V') return fmt(n);
+    if(cmd==='H') return fmt(400-n);
+    return coordIndex%2===0 ? fmt(400-n) : fmt(n);
+  });}
+  function pair(left){return [left,mirrorD(left)];}
+  function capsulePath(cx,cy,w,h){
+    const x=cx-w/2, y=cy-h/2, r=h/2, k=.5522847498;
+    const right=x+w, bottom=y+h;
+    return `M ${fmt(x+r)} ${fmt(y)} H ${fmt(right-r)} C ${fmt(right-r+r*k)} ${fmt(y)} ${fmt(right)} ${fmt(cy-r*k)} ${fmt(right)} ${fmt(cy)} C ${fmt(right)} ${fmt(cy+r*k)} ${fmt(right-r+r*k)} ${fmt(bottom)} ${fmt(right-r)} ${fmt(bottom)} H ${fmt(x+r)} C ${fmt(x+r-r*k)} ${fmt(bottom)} ${fmt(x)} ${fmt(cy+r*k)} ${fmt(x)} ${fmt(cy)} C ${fmt(x)} ${fmt(cy-r*k)} ${fmt(x+r-r*k)} ${fmt(y)} ${fmt(x+r)} ${fmt(y)} Z`;
+  }
+  function arc(cx,cy,w,h,up=true){
+    const s=up?-1:1;
+    return `M ${fmt(cx-w/2)} ${fmt(cy)} C ${fmt(cx-w*.31)} ${fmt(cy+s*h)} ${fmt(cx+w*.31)} ${fmt(cy+s*h)} ${fmt(cx+w/2)} ${fmt(cy)}`;
+  }
+  function linePath(cx,cy,w){
+    return `M ${fmt(cx-w/2)} ${fmt(cy)} C ${fmt(cx-w*.18)} ${fmt(cy+1.8)} ${fmt(cx+w*.18)} ${fmt(cy+1.8)} ${fmt(cx+w/2)} ${fmt(cy)}`;
+  }
+  function splitMouth(cx,cy,w,gap){
+    const left=fmt(cx-w/2), right=fmt(cx+w/2), y=fmt(cy);
+    const c1=fmt(cx-w*.28), c2=fmt(cx+w*.28), upper=fmt(cy-gap*.52), lower=fmt(cy+gap*.52);
+    return `M ${left} ${y} C ${c1} ${upper} ${c2} ${upper} ${right} ${y} M ${left} ${y} C ${c1} ${lower} ${c2} ${lower} ${right} ${y}`;
+  }
+  function addStrokeSet(g,baseId,d,width){
+    const wide=path(d,'svg-line halo-wide'); wide.id=baseId+'HaloW'; wide.style.strokeWidth=width*3.2; g.appendChild(wide);
+    const mid=path(d,'svg-line halo-mid'); mid.id=baseId+'HaloM'; mid.style.strokeWidth=width*2.0; g.appendChild(mid);
+    const main=path(d,'svg-line'); main.id=baseId; main.style.strokeWidth=width; g.appendChild(main);
+  }
+  function addEye(g,baseId,d){
+    const soft=path(d,'eye-soft'); soft.id=baseId+'Soft'; g.appendChild(soft);
+    const main=path(d,'svg-eye'); main.id=baseId; g.appendChild(main);
+  }
+  function setD(id,d,animate=true){
+    [id,id+'HaloW',id+'HaloM',id+'Soft'].forEach(sel=>{
+      const n=$(sel); if(!n) return;
+      if(animate && window.gsap && window.MorphSVGPlugin) gsap.to(n,{duration:.56,ease:'power2.inOut',morphSVG:{shape:d,map:'size'}});
+      else n.setAttribute('d',d);
+    });
+  }
+  function dropPath(cx,cy,s=1){
+    return `M ${fmt(cx)} ${fmt(cy-13*s)} C ${fmt(cx+10*s)} ${fmt(cy-2*s)} ${fmt(cx+8*s)} ${fmt(cy+13*s)} ${fmt(cx)} ${fmt(cy+17*s)} C ${fmt(cx-8*s)} ${fmt(cy+13*s)} ${fmt(cx-10*s)} ${fmt(cy-2*s)} ${fmt(cx)} ${fmt(cy-13*s)} Z`;
+  }
+  function textFx(id,txt,x,y,rot=0,size=24){
+    const n=document.createElementNS(svgNS,'text');
+    n.id=id; n.textContent=txt; n.setAttribute('class','fx-laugh');
+    n.setAttribute('x',x); n.setAttribute('y',y); n.setAttribute('transform',`rotate(${rot} ${x} ${y})`);
+    n.style.fontSize=size+'px';
+    return n;
+  }
+  function makeContextBack(){
+    const g=document.createElementNS(svgNS,'g');
+    g.id='fxBack'; g.setAttribute('class','fx-layer');
+    [
+      ['laughFx0','ha',48,150,-15,22],
+      ['laughFx1','ha',352,150,13,22],
+      ['laughFx2','haha',200,56,0,20],
+      ['laughFx3','ha',72,340,-11,19],
+      ['laughFx4','ha',328,340,11,19]
+    ].forEach(args=>g.appendChild(textFx(...args)));
+    return g;
+  }
+  function makeContextFront(){
+    const g=document.createElementNS(svgNS,'g');
+    g.id='fxFront'; g.setAttribute('class','fx-layer');
+    [['tearL',133,211,.56],['tearR',267,211,.56],['sweatR',304,181,.46]].forEach(([id,x,y,s])=>{
+      const n=path(dropPath(x,y,s),id==='sweatR'?'fx-sweat':'fx-tear');
+      n.id=id; g.appendChild(n);
+    });
+    [
+      ['alertMark0','M 292 108 L 307 88'],
+      ['alertMark1','M 313 127 L 337 118'],
+      ['alertMark2','M 282 88 L 286 63']
+    ].forEach(([id,d])=>{const n=path(d,'fx-mark'); n.id=id; g.appendChild(n);});
+    [['breath0','M 277 246 C 296 237 315 241 326 254'],['breath1','M 284 266 C 300 260 315 263 324 275']].forEach(([id,d])=>{const n=path(d,'fx-breath'); n.id=id; g.appendChild(n);});
+    return g;
+  }
+  function eyePair(cy,w,h){
+    const x=144;
+    return [capsulePath(x,cy,w,h),capsulePath(400-x,cy,w,h)];
+  }
+  function eyePath(side,kind){
+    const cx=side==='L'?144:256;
+    if(kind==='wide') return capsulePath(cx,183,54,28);
+    if(kind==='amazed') return capsulePath(cx,182,54,34);
+    if(kind==='smile') return capsulePath(cx,183,49,13);
+    if(kind==='joy') return capsulePath(cx,181,46,11);
+    if(kind==='bar') return capsulePath(cx,180,51,10);
+    if(kind==='concerned') return capsulePath(cx,186,50,15);
+    if(kind==='sad') return capsulePath(cx,188,48,12);
+    if(kind==='narrow') return capsulePath(cx,183,50,12);
+    if(kind==='sharp') return capsulePath(cx,182,48,9);
+    if(kind==='closed') return capsulePath(cx,183,47,8);
+    if(kind==='tiny') return capsulePath(cx,183,34,10);
+    if(kind==='tall') return capsulePath(cx,183,45,30);
+    if(kind==='low') return capsulePath(cx,187,46,11);
+    if(kind==='wink') return capsulePath(cx,183,43,7);
+    if(kind==='soft') return capsulePath(cx,182,50,17);
+    return capsulePath(cx,182,52,20);
+  }
+  function eyePaths(leftKind,rightKind=leftKind){
+    return [eyePath('L',leftKind),eyePath('R',rightKind)];
+  }
+  function browBase(kind){
+    if(kind==='raised') return 'M 118 134 C 131 124 156 123 170 133';
+    if(kind==='high') return 'M 119 126 C 133 118 155 118 169 127';
+    if(kind==='happy') return 'M 120 137 C 135 131 154 131 168 138';
+    if(kind==='joy') return 'M 121 134 C 135 128 154 128 167 136';
+    if(kind==='flat') return 'M 120 139 C 134 136 156 136 170 139';
+    if(kind==='lowFlat') return 'M 120 145 C 135 143 155 143 170 145';
+    if(kind==='down') return 'M 118 132 C 136 132 156 141 170 153';
+    if(kind==='softDown') return 'M 119 139 C 134 140 154 144 169 151';
+    if(kind==='sadSoft') return 'M 119 151 C 132 143 153 137 169 140';
+    if(kind==='sadDeep') return 'M 118 155 C 132 144 154 136 170 142';
+    if(kind==='plead') return 'M 119 147 C 132 132 155 130 169 140';
+    if(kind==='curious') return 'M 118 128 C 132 120 156 122 170 134';
+    if(kind==='skeptic') return 'M 118 144 C 132 135 155 131 170 134';
+    if(kind==='angry') return 'M 118 151 C 134 142 156 134 171 130';
+    if(kind==='worried') return 'M 119 130 C 135 132 155 141 169 153';
+    if(kind==='shy') return 'M 121 142 C 135 138 154 139 167 145';
+    if(kind==='proud') return 'M 119 130 C 134 124 155 124 170 131';
+    return 'M 118 138 C 132 129 156 128 170 138';
+  }
+  function browPath(side,kind){
+    const d=browBase(kind);
+    return side==='L'?d:mirrorD(d);
+  }
+  function browPaths(leftKind,rightKind=leftKind){
+    return [browPath('L',leftKind),browPath('R',rightKind)];
+  }
+  function mouthPath(kind){
+    if(kind==='soft') return arc(200,251,66,16,false);
+    if(kind==='smile') return arc(200,248,88,28,false);
+    if(kind==='warmSmile') return arc(200,250,76,22,false);
+    if(kind==='proudSmile') return arc(200,248,70,18,false);
+    if(kind==='tinySmile') return arc(200,253,44,10,false);
+    if(kind==='bigSmile') return arc(200,246,98,34,false);
+    if(kind==='laugh') return 'M 154 246 C 170 283 230 283 246 246';
+    if(kind==='line') return linePath(200,255,66);
+    if(kind==='flat') return linePath(200,255,56);
+    if(kind==='wideLine') return linePath(200,255,78);
+    if(kind==='politeLine') return linePath(200,254,58);
+    if(kind==='smallLine') return linePath(200,255,42);
+    if(kind==='dash') return linePath(200,255,28);
+    if(kind==='tight') return linePath(200,256,34);
+    if(kind==='frown') return arc(200,263,66,14,true);
+    if(kind==='softFrown') return arc(200,260,56,10,true);
+    if(kind==='sadFrown') return arc(200,264,74,18,true);
+    if(kind==='microFrown') return arc(200,260,44,7,true);
+    if(kind==='surprise') return 'M 186 255 C 193 241 207 241 214 255 C 207 269 193 269 186 255 Z';
+    if(kind==='politeO') return 'M 188 256 C 194 244 206 244 212 256 C 206 268 194 268 188 256 Z';
+    if(kind==='smallO') return 'M 190 256 C 195 247 205 247 210 256 C 205 265 195 265 190 256 Z';
+    if(kind==='waver') return 'M 169 256 C 181 248 191 264 200 256 C 209 248 219 264 231 256';
+    if(kind==='grimace') return 'M 166 255 C 179 250 190 260 200 255 C 210 250 221 260 234 255';
+    if(kind==='speaking') return splitMouth(200,256,68,22);
+    if(kind==='speakingNarrow') return splitMouth(200,256,68,10);
+    if(kind==='whisper') return splitMouth(200,256,48,13);
+    if(kind==='whisperNarrow') return splitMouth(200,256,48,6);
+    if(kind==='breath') return splitMouth(200,256,58,8);
+    if(kind==='small') return arc(200,254,46,8,false);
+    return arc(200,251,66,16,false);
+  }
+  function stateDef(name){
+    const map={
+      idle:{eyes:'focus',brows:'soft',mouth:'soft',x:0,y:0,rot:0,scale:1,motion:'idle'},
+      attentive:{eyes:'wide',brows:'raised',mouth:'small',x:0,y:-4,rot:0,scale:1.008,motion:'nod'},
+      deepListening:{eyeL:'wide',eyeR:'focus',browL:'raised',browR:'curious',mouth:'tinySmile',x:-2,y:-3,rot:-1.2,scale:1.008,motion:'listen'},
+      happy:{eyes:'smile',brows:'happy',mouth:'smile',x:0,y:-5,rot:0,scale:1.012,motion:'happy'},
+      joy:{eyes:'joy',brows:'joy',mouth:'bigSmile',x:0,y:-7,rot:0,scale:1.018,motion:'joy',fx:'laughSoft'},
+      laugh:{eyes:'smile',brows:'happy',mouth:'laugh',x:0,y:-8,rot:0,scale:1.02,motion:'laugh',fx:'laugh'},
+      amused:{eyeL:'wink',eyeR:'smile',brows:'happy',mouth:'warmSmile',x:2,y:-3,rot:1.8,scale:1.006,motion:'amused'},
+      speaking:{eyes:'focus',brows:'raised',mouth:'speaking',x:0,y:-2,rot:0,scale:1.006,motion:'speaking',talk:true},
+      whisper:{eyes:'soft',brows:'soft',mouth:'whisper',x:-2,y:0,rot:-1,scale:.998,motion:'whisper',talk:true},
+      thinking:{eyes:'bar',browL:'skeptic',browR:'raised',mouth:'line',x:-3,y:0,rot:-2.2,scale:.998,motion:'thinking'},
+      concerned:{eyes:'concerned',brows:'plead',mouth:'softFrown',x:0,y:3,rot:0,scale:.996,motion:'concerned'},
+      surprised:{eyes:'tall',brows:'high',mouth:'surprise',x:0,y:-7,rot:0,scale:1.028,motion:'pop'},
+      amazed:{eyes:'amazed',brows:'high',mouth:'smallO',x:0,y:-8,rot:0,scale:1.032,motion:'amazed'},
+      processing:{eyes:'narrow',brows:'flat',mouth:'smallLine',x:0,y:0,rot:0,scale:1,motion:'processing'},
+      analyzing:{eyeL:'narrow',eyeR:'focus',brows:'flat',mouth:'line',x:2,y:-1,rot:1,scale:1.006,motion:'analyze'},
+      focused:{eyes:'narrow',brows:'flat',mouth:'line',x:0,y:-1,rot:0,scale:1.012,motion:'focus'},
+      searching:{eyes:'narrow',browL:'raised',browR:'flat',mouth:'smallLine',x:-2,y:-2,rot:-1.4,scale:1.006,motion:'scan'},
+      checking:{eyes:'focus',brows:'flat',mouth:'politeLine',x:1,y:-1,rot:.6,scale:1.004,motion:'scan'},
+      found:{eyes:'smile',brows:'raised',mouth:'warmSmile',x:0,y:-5,rot:0,scale:1.016,motion:'found'},
+      notFound:{eyeL:'wide',eyeR:'narrow',browL:'curious',browR:'softDown',mouth:'microFrown',x:2,y:2,rot:1.4,scale:.998,motion:'notFound'},
+      skeptical:{eyeL:'narrow',eyeR:'bar',browL:'skeptic',browR:'raised',mouth:'flat',x:3,y:0,rot:2.2,scale:1,motion:'skeptic'},
+      hesitant:{eyes:'soft',browL:'curious',browR:'skeptic',mouth:'waver',x:1,y:1,rot:.8,scale:.998,motion:'hesitate'},
+      approval:{eyes:'smile',brows:'happy',mouth:'warmSmile',x:0,y:-3,rot:0,scale:1.008,motion:'approve'},
+      decline:{eyes:'soft',brows:'flat',mouth:'smallLine',x:0,y:1,rot:0,scale:.998,motion:'decline'},
+      greeting:{eyeL:'closed',eyeR:'focus',brows:'raised',mouth:'warmSmile',x:0,y:-2,rot:-1,scale:1.006,motion:'greeting'},
+      wink:{eyeL:'closed',eyeR:'smile',brows:'happy',mouth:'tinySmile',x:3,y:-2,rot:2,scale:1.004,motion:'wink'},
+      proud:{eyes:'smile',brows:'raised',mouth:'proudSmile',x:0,y:-6,rot:0,scale:1.018,motion:'proud'},
+      confident:{eyes:'soft',brows:'proud',mouth:'proudSmile',x:0,y:-4,rot:0,scale:1.014,motion:'confident'},
+      calm:{eyes:'soft',brows:'soft',mouth:'soft',x:0,y:1,rot:0,scale:.998,motion:'calm'},
+      zen:{eyes:'closed',brows:'soft',mouth:'tinySmile',x:0,y:2,rot:0,scale:.994,motion:'zen'},
+      sleepy:{eyes:'closed',brows:'softDown',mouth:'smallLine',x:0,y:7,rot:0,scale:.99,motion:'sleepy',fx:'breath'},
+      tired:{eyes:'low',brows:'lowFlat',mouth:'flat',x:0,y:5,rot:.6,scale:.994,motion:'tired',fx:'breath'},
+      bored:{eyes:'bar',brows:'lowFlat',mouth:'flat',x:0,y:4,rot:0,scale:.996,motion:'bored'},
+      waiting:{eyes:'soft',brows:'flat',mouth:'politeLine',x:0,y:1,rot:0,scale:.998,motion:'waiting'},
+      standby:{eyes:'closed',brows:'lowFlat',mouth:'dash',x:0,y:8,rot:0,scale:.984,motion:'standby',fx:'breath'},
+      wake:{eyes:'wide',brows:'high',mouth:'politeO',x:0,y:-8,rot:0,scale:1.024,motion:'wake'},
+      alert:{eyes:'wide',brows:'high',mouth:'flat',x:0,y:-8,rot:0,scale:1.024,motion:'alert',fx:'alert'},
+      alarm:{eyes:'amazed',brows:'high',mouth:'surprise',x:0,y:-10,rot:0,scale:1.034,motion:'alarm',fx:'alert'},
+      fear:{eyes:'wide',brows:'plead',mouth:'softFrown',x:0,y:2,rot:0,scale:1.006,motion:'fear',fx:'sweat'},
+      stress:{eyes:'narrow',brows:'worried',mouth:'grimace',x:0,y:0,rot:0,scale:1.004,motion:'stress',fx:'sweat'},
+      confused:{eyeL:'wide',eyeR:'narrow',browL:'curious',browR:'skeptic',mouth:'waver',x:2,y:0,rot:1.8,scale:1,motion:'confused'},
+      reassuring:{eyes:'soft',brows:'happy',mouth:'warmSmile',x:0,y:-1,rot:0,scale:1.002,motion:'reassure'},
+      empathetic:{eyes:'soft',brows:'softDown',mouth:'soft',x:0,y:2,rot:0,scale:.998,motion:'empathy'},
+      sorry:{eyes:'sad',brows:'sadSoft',mouth:'softFrown',x:0,y:7,rot:-1.2,scale:.99,motion:'sorry',fx:'tearOne'},
+      sad:{eyes:'low',brows:'sadDeep',mouth:'sadFrown',x:0,y:8,rot:0,scale:.988,motion:'sad',fx:'tears'},
+      worried:{eyes:'concerned',brows:'plead',mouth:'waver',x:0,y:3,rot:-.8,scale:.998,motion:'worry',fx:'sweat'},
+      embarrassed:{eyeL:'closed',eyeR:'soft',brows:'shy',mouth:'tinySmile',x:2,y:5,rot:2.4,scale:.996,motion:'shy'},
+      shy:{eyes:'low',brows:'shy',mouth:'tinySmile',x:-3,y:5,rot:-2,scale:.996,motion:'shy'},
+      curious:{eyeL:'wide',eyeR:'focus',browL:'curious',browR:'raised',mouth:'small',x:-4,y:-2,rot:-2.6,scale:1.004,motion:'curious'},
+      frustrated:{eyes:'sharp',brows:'angry',mouth:'grimace',x:0,y:-1,rot:0,scale:1.008,motion:'frustrated'},
+      annoyed:{eyes:'bar',brows:'angry',mouth:'flat',x:2,y:0,rot:1.5,scale:1.002,motion:'annoyed'},
+      disappointed:{eyes:'low',brows:'sadSoft',mouth:'softFrown',x:0,y:5,rot:0,scale:.994,motion:'disappointed',fx:'tearSoft'},
+      relieved:{eyes:'closed',brows:'happy',mouth:'warmSmile',x:0,y:2,rot:0,scale:.998,motion:'relieved',fx:'breath'},
+      grateful:{eyes:'smile',brows:'soft',mouth:'warmSmile',x:0,y:-2,rot:0,scale:1.004,motion:'grateful'},
+      celebrate:{eyes:'smile',brows:'high',mouth:'smile',x:0,y:-8,rot:0,scale:1.022,motion:'celebrate'},
+      touched:{eyes:'soft',brows:'sadSoft',mouth:'warmSmile',x:0,y:2,rot:0,scale:.998,motion:'touched',fx:'tearSoft'},
+      secret:{eyeL:'closed',eyeR:'narrow',brows:'soft',mouth:'whisper',x:2,y:0,rot:1.5,scale:.998,motion:'secret',talk:true},
+      mischievous:{eyeL:'wink',eyeR:'narrow',browL:'happy',browR:'skeptic',mouth:'tinySmile',x:3,y:-2,rot:2.5,scale:1.004,motion:'mischief'},
+      permission:{eyes:'soft',brows:'raised',mouth:'small',x:0,y:-1,rot:0,scale:1.002,motion:'permission'},
+      blocked:{eyes:'bar',brows:'flat',mouth:'smallLine',x:0,y:1,rot:0,scale:.998,motion:'blocked'},
+      secure:{eyes:'focus',brows:'flat',mouth:'line',x:0,y:-2,rot:0,scale:1.006,motion:'secure'},
+      privacy:{eyeL:'closed',eyeR:'soft',brows:'soft',mouth:'tinySmile',x:1,y:0,rot:1.2,scale:.998,motion:'privacy'},
+      download:{eyes:'narrow',brows:'flat',mouth:'smallLine',x:0,y:1,rot:0,scale:1,motion:'download'},
+      upload:{eyes:'wide',brows:'raised',mouth:'small',x:0,y:-3,rot:0,scale:1.008,motion:'upload'},
+      composing:{eyes:'focus',browL:'skeptic',browR:'raised',mouth:'small',x:-2,y:0,rot:-1.8,scale:1.002,motion:'compose'},
+      reading:{eyes:'narrow',brows:'soft',mouth:'politeLine',x:0,y:0,rot:0,scale:1.002,motion:'read'},
+      scheduling:{eyes:'focus',brows:'raised',mouth:'tinySmile',x:0,y:-2,rot:0,scale:1.006,motion:'schedule'},
+      reminding:{eyes:'wide',brows:'high',mouth:'small',x:0,y:-6,rot:0,scale:1.018,motion:'reminder',fx:'alert'},
+      handoff:{eyeL:'closed',eyeR:'focus',brows:'raised',mouth:'warmSmile',x:-2,y:-3,rot:-2,scale:1.008,motion:'handoff'},
+      lowBattery:{eyes:'low',brows:'sadSoft',mouth:'softFrown',x:0,y:7,rot:-.6,scale:.986,motion:'lowPower',fx:'tearSoft'},
+      charging:{eyes:'smile',brows:'happy',mouth:'tinySmile',x:0,y:-2,rot:0,scale:1.006,motion:'charging'},
+      maintenance:{eyes:'bar',brows:'flat',mouth:'tight',x:0,y:0,rot:0,scale:1.002,motion:'maintenance'},
+      success:{eyes:'smile',brows:'happy',mouth:'smile',x:0,y:-6,rot:0,scale:1.018,motion:'success'},
+      failure:{eyes:'concerned',brows:'sadDeep',mouth:'sadFrown',x:0,y:5,rot:0,scale:.992,motion:'failure',fx:'tears'},
+      instruction:{eyes:'wide',brows:'raised',mouth:'politeLine',x:0,y:-3,rot:0,scale:1.006,motion:'instruction'},
+      command:{eyes:'sharp',brows:'flat',mouth:'wideLine',x:0,y:-4,rot:0,scale:1.014,motion:'command'},
+      learning:{eyeL:'focus',eyeR:'wide',browL:'curious',browR:'raised',mouth:'small',x:-2,y:-2,rot:-1.4,scale:1.006,motion:'learning'},
+      error:{eyes:'tiny',brows:'flat',mouth:'grimace',x:0,y:0,rot:0,scale:1,motion:'glitch'},
+      offline:{eyes:'closed',brows:'lowFlat',mouth:'smallLine',x:0,y:8,rot:0,scale:.982,motion:'offline'}
+    };
+    return map[name]||map.idle;
+  }
+  function setPalette(name){
+    if(name==='custom') return applyCustomColors();
+    const key=resolvePaletteName(name);
+    const p=palettes[key];
+    activeAccent=p.base[3];
+    $('paletteSelect').value=key;
+    $('bgColorA').value=p.bg[0];
+    $('bgColorB').value=p.bg[1];
+    applyPaletteObject(p);
+  }
+  function applyCustomColors(){
+    const a=validHex($('bgColorA').value)?$('bgColorA').value:palettes.violet.bg[0];
+    const b=validHex($('bgColorB').value)?$('bgColorB').value:palettes.violet.bg[1];
+    const accent=activeAccent;
+    const ar=rgbFromHex(a), br=rgbFromHex(b), white=rgbFromHex(accent), black=[0,0,0];
+    const custom={
+      base:[hexFromRgb(mixRgb(ar,black,.18)),hexFromRgb(mixRgb(ar,br,.46)),hexFromRgb(mixRgb(ar,br,.78)),accent],
+      bg:[a,b],
+      g:[
+        rgbString(mixRgb(ar,white,.12)),
+        rgbString(mixRgb(br,white,.1)),
+        rgbString(mixRgb(ar,br,.28)),
+        rgbString(mixRgb(br,white,.18)),
+        rgbString(mixRgb(ar,black,.46)),
+        rgbString(white)
+      ]
+    };
+    $('paletteSelect').value='custom';
+    applyPaletteObject(custom);
+  }
+  function setBackground(name){
+    const next=backgroundOptions.includes(name)?name:'aurora';
+    $('app').dataset.bg=next;
+    $('bgSelect').value=next;
+  }
+  function setBgDepth(value){
+    backgroundDepth=clamp(Number(value)||1,.65,1.45);
+    $('bgDepth').value=String(backgroundDepth);
+    document.documentElement.style.setProperty('--bg-depth',backgroundDepth.toFixed(2));
+  }
+  function updateMotionSpeed(){
+    document.documentElement.style.setProperty('--speed',$('motionToggle').checked?backgroundSpeed.toFixed(2):'0.000001');
+  }
+  function setBgSpeed(value){
+    backgroundSpeed=clamp(Number(value)||1,.4,1.8);
+    $('bgSpeed').value=String(backgroundSpeed);
+    updateMotionSpeed();
+  }
+  const fxSelector='.fx-laugh,.fx-tear,.fx-sweat,.fx-mark,.fx-breath';
+  function resetContextFx(){
+    if(window.gsap){
+      gsap.killTweensOf(fxSelector);
+      gsap.set(fxSelector,{opacity:0,x:0,y:0,scale:1,clearProps:'transform'});
+    } else {
+      document.querySelectorAll(fxSelector).forEach(n=>{n.style.opacity=0; n.style.transform='';});
+    }
+  }
+  function showContextFx(kind){
+    if(!kind) return;
+    if(!window.gsap){
+      const ids={tears:['tearL','tearR'],tearSoft:['tearL','tearR'],tearOne:['tearR'],sweat:['sweatR'],alert:['alertMark0','alertMark1','alertMark2'],breath:['breath0','breath1']};
+      (ids[kind]||[]).forEach(id=>{const n=$(id); if(n) n.style.opacity=kind==='tearSoft'?.45:.8;});
+      if(kind==='laugh'||kind==='laughSoft') document.querySelectorAll('.fx-laugh').forEach(n=>{n.style.opacity=kind==='laugh'?.45:.22;});
+      return;
+    }
+    if(kind==='laugh'||kind==='laughSoft'){
+      const opacity=kind==='laugh'?.5:.28;
+      gsap.utils.toArray('.fx-laugh').forEach((node,i)=>{
+        gsap.timeline({repeat:-1,delay:i*.13,repeatDelay:kind==='laugh'? .45:.9})
+          .fromTo(node,{opacity:0,y:10,scale:.9},{opacity,y:-8,scale:1,duration:.28,ease:'sine.out'})
+          .to(node,{opacity:0,y:-34,scale:1.08,duration:.72,ease:'sine.in'});
+      });
+    }
+    if(kind==='tears'||kind==='tearSoft'){
+      const opacity=kind==='tears'?.82:.42;
+      ['tearL','tearR'].forEach((id,i)=>{
+        const n=$(id); if(!n) return;
+        gsap.timeline({repeat:-1,delay:i*.18,repeatDelay:kind==='tears'?.12:.9})
+          .fromTo(n,{opacity:opacity*.2,y:-7,scale:.84},{opacity,y:1,scale:.98,duration:.28,ease:'sine.out'})
+          .to(n,{opacity:opacity*.78,y:14,scale:1.04,duration:1.05,ease:'sine.inOut'})
+          .to(n,{opacity:opacity*.12,y:21,scale:1.08,duration:.24,ease:'sine.in'});
+      });
+    }
+    if(kind==='tearOne'){
+      const n=$('tearR'); if(n){
+        gsap.timeline({repeat:-1,repeatDelay:1.4})
+          .fromTo(n,{opacity:0,y:-7,scale:.86},{opacity:.72,y:0,scale:.98,duration:.3,ease:'sine.out'})
+          .to(n,{opacity:.5,y:12,scale:1.04,duration:.86,ease:'sine.inOut'})
+          .to(n,{opacity:0,y:21,scale:1.08,duration:.24,ease:'sine.in'});
+      }
+    }
+    if(kind==='sweat'){
+      const n=$('sweatR'); if(n){
+        gsap.timeline({repeat:-1,repeatDelay:.62})
+          .fromTo(n,{opacity:0,y:-8,scale:.78},{opacity:.78,y:0,scale:1,duration:.22,ease:'sine.out'})
+          .to(n,{opacity:.56,y:8,scale:1.04,duration:.72,ease:'sine.inOut'})
+          .to(n,{opacity:0,y:15,scale:1.08,duration:.2,ease:'sine.in'});
+      }
+    }
+    if(kind==='alert'){
+      gsap.fromTo('.fx-mark',{opacity:0,scale:.78},{opacity:.86,scale:1,duration:.16,stagger:.07,repeat:-1,yoyo:true,repeatDelay:.5,transformOrigin:'50% 50%',ease:'sine.inOut'});
+    }
+    if(kind==='breath'){
+      gsap.utils.toArray('.fx-breath').forEach((node,i)=>{
+        gsap.timeline({repeat:-1,delay:i*.5,repeatDelay:.35})
+          .fromTo(node,{opacity:0,x:0,y:0,scale:.88},{opacity:.34,x:9,y:-3,scale:1,duration:.55,ease:'sine.out'})
+          .to(node,{opacity:0,x:22,y:-7,scale:1.12,duration:1.05,ease:'sine.in'});
+      });
+    }
+  }
+  function renderSkeleton(){
+    const svg=$('faceSvg');
+    svg.replaceChildren();
+    svg.appendChild(makeContextBack());
+    svg.appendChild(path(headOuter,'face-fill'));
+    svg.appendChild(path(headShade,'face-shade'));
+    svg.appendChild(path('M 103 132 C 124 112 160 105 200 105 C 240 105 276 112 297 132','ambient'));
+    svg.appendChild(path(headInner,'face-depth'));
+    addStrokeSet(svg,'head',headOuter,9.8);
+    addStrokeSet(svg,'browL',browPaths('soft')[0],8.2);
+    addStrokeSet(svg,'browR',browPaths('soft')[1],8.2);
+    addEye(svg,'eyeL',eyePaths('focus')[0]);
+    addEye(svg,'eyeR',eyePaths('focus')[1]);
+    addStrokeSet(svg,'mouth',mouthPath('soft'),8.6);
+    svg.appendChild(makeContextFront());
+    applyEmotion(emotion,false);
+    const wrap=$('faceWrap');
+    wrap.classList.remove('bump'); void wrap.offsetWidth; wrap.classList.add('bump');
+    setTimeout(()=>wrap.classList.remove('bump'),170);
+  }
+  function clearEmotionMotion(){
+    if(emotionTl){emotionTl.kill(); emotionTl=null;}
+    if(window.gsap) gsap.killTweensOf(['#faceSvg','#mouth','#mouthHaloW','#mouthHaloM','#browL','#browR','#eyeL','#eyeR','#eyeLSoft','#eyeRSoft']);
+    resetContextFx();
+  }
+  function runEmotionMotion(name,st={}){
+    if(!window.gsap) return;
+    const face='#faceSvg', brows=['#browL','#browR'], eyes=['#eyeL','#eyeR','#eyeLSoft','#eyeRSoft'];
+    emotionTl=gsap.timeline({repeat:-1,defaults:{ease:'sine.inOut'}});
+    const blink=(at=1.1)=>emotionTl.to(eyes,{duration:.07,scaleY:.18,transformOrigin:'50% 50%'},at).to(eyes,{duration:.12,scaleY:1,transformOrigin:'50% 50%'},'>');
+    if(st.talk){
+      const shape=st.mouth==='whisper'?'whisperNarrow':'speakingNarrow';
+      ['mouth','mouthHaloW','mouthHaloM'].forEach(id=>gsap.to('#'+id,{duration:st.mouth==='whisper'?.34:.24,morphSVG:{shape:mouthPath(shape),map:'size'},repeat:-1,yoyo:true,ease:'sine.inOut'}));
+    }
+    if(name==='idle'){
+      emotionTl.to(face,{duration:2.2,y:'+=2',scale:'+=0.003'}).to(face,{duration:2.2,y:'-=2',scale:'-=0.003'});
+      blink(1.25); blink(3.75);
+    }
+    else if(name==='calm'||name==='zen') {
+      emotionTl.to(face,{duration:3.2,y:'+=3',rotation:.35}).to(face,{duration:3.2,y:'-=3',rotation:-.25});
+      if(name==='calm') blink(2.1);
+    }
+    else if(name==='nod'||name==='approve'||name==='reassure'||name==='listen') emotionTl.to(face,{duration:.42,y:'+=5',scale:.998}).to(face,{duration:.5,y:'-=5',scale:1.006}).to(face,{duration:1.2,y:'-=1'}).to(face,{duration:.8,y:'+=1'});
+    else if(name==='happy'||name==='joy') emotionTl.to(face,{duration:.42,y:'-=5',scale:1.02}).to(brows,{duration:.42,y:-2},0).to(face,{duration:.64,y:'+=5',scale:1.006}).to(brows,{duration:.64,y:0},'<').to(face,{duration:1.2,y:'+=1'}).to(face,{duration:1.2,y:'-=1'});
+    else if(name==='laugh') emotionTl.to(face,{duration:.22,y:'-=7',scale:1.03,rotation:-.8}).to(face,{duration:.28,y:'+=7',scale:1.012,rotation:.8}).to(face,{duration:.26,y:'-=4',rotation:0}).to(face,{duration:.64,y:'+=4'});
+    else if(name==='amused'||name==='wink'||name==='mischief') emotionTl.to(face,{duration:.8,rotation:'+=2',x:'+=3'}).to(face,{duration:.8,rotation:'-=2.8',x:'-=4'}).to(face,{duration:.8,rotation:'+=.8',x:'+=1'});
+    else if(name==='speaking'||name==='whisper'||name==='secret'){
+      emotionTl.to(face,{duration:.42,y:'-=2',rotation:-.4}).to(face,{duration:.42,y:'+=2',rotation:.5}).to(face,{duration:.42,y:'-=1',rotation:0});
+    }
+    else if(name==='thinking') emotionTl.to(face,{duration:1.2,x:'-=5',rotation:-3}).to(face,{duration:1.4,x:'+=9',rotation:2}).to(face,{duration:1.2,x:'-=4',rotation:-2});
+    else if(name==='processing'||name==='analyze'||name==='download'||name==='upload'||name==='maintenance') emotionTl.to(face,{duration:.8,x:-7}).to(eyes,{duration:.8,x:3},'<').to(face,{duration:.8,x:7}).to(eyes,{duration:.8,x:-3},'<').to(face,{duration:.6,x:0}).to(eyes,{duration:.6,x:0},'<');
+    else if(name==='scan') emotionTl.to(face,{duration:.55,x:-8,rotation:-1.2}).to(eyes,{duration:.55,x:5},'<').to(face,{duration:.55,x:8,rotation:1.2}).to(eyes,{duration:.55,x:-5},'<').to(face,{duration:.45,x:0,rotation:0}).to(eyes,{duration:.45,x:0},'<');
+    else if(name==='compose'||name==='read'||name==='schedule'||name==='learning'||name==='instruction') emotionTl.to(face,{duration:1.1,x:'-=3',rotation:-1}).to(face,{duration:1.1,x:'+=6',rotation:1}).to(face,{duration:.9,x:'-=3',rotation:0});
+    else if(name==='waiting') emotionTl.to(face,{duration:2.4,y:'+=2',rotation:.25}).to(face,{duration:2.4,y:'-=2',rotation:-.25}).to(eyes,{duration:.18,scaleY:.75,transformOrigin:'50% 50%'},1.1).to(eyes,{duration:.18,scaleY:1,transformOrigin:'50% 50%'},'>');
+    else if(name==='standby'||name==='lowPower') emotionTl.to(face,{duration:2.6,y:'+=4',opacity:.72}).to(face,{duration:2.6,y:'-=3',opacity:.88});
+    else if(name==='concerned'||name==='sorry'||name==='sad'||name==='worry'||name==='empathy'||name==='touched'||name==='notFound'||name==='failure') emotionTl.to(face,{duration:.7,x:-2,rotation:-.5}).to(face,{duration:.7,x:2,rotation:.5}).to(face,{duration:.9,x:0,rotation:0}).to(brows,{duration:.8,y:2},0).to(brows,{duration:.8,y:0},'>-.2');
+    else if(name==='pop'||name==='alert'||name==='amazed'||name==='wake'||name==='found'||name==='success'||name==='charging'||name==='reminder') emotionTl.to(face,{duration:.18,scale:1.04,y:'-=5'}).to(face,{duration:.5,scale:1.01,y:'+=4'}).to(face,{duration:1.2,scale:1.018}).to(face,{duration:.5,scale:1.01});
+    else if(name==='alarm'||name==='fear') emotionTl.to(face,{duration:.16,x:-3,scale:1.035}).to(face,{duration:.16,x:3}).to(face,{duration:.16,x:-2}).to(face,{duration:.28,x:0,scale:1.012}).to(face,{duration:.9});
+    else if(name==='focus') emotionTl.to(face,{duration:1.4,scale:1.02}).to(face,{duration:1.4,scale:1.012}).to(eyes,{duration:.5,scaleY:.72,transformOrigin:'50% 50%'},0).to(eyes,{duration:.5,scaleY:1,transformOrigin:'50% 50%'},'>');
+    else if(name==='skeptic'||name==='curious'||name==='confused'||name==='hesitate') emotionTl.to(face,{duration:1.1,rotation:'+=2.4',x:'+=3'}).to(face,{duration:1.1,rotation:'-=3.4',x:'-=5'}).to(face,{duration:.9,rotation:'+=1',x:'+=2'});
+    else if(name==='decline'||name==='blocked') emotionTl.to(face,{duration:.26,x:-6,rotation:-1}).to(face,{duration:.32,x:6,rotation:1}).to(face,{duration:.32,x:-4,rotation:-.5}).to(face,{duration:.4,x:0,rotation:0}).to(face,{duration:1.1});
+    else if(name==='permission'||name==='secure'||name==='privacy') emotionTl.to(face,{duration:.55,y:'+=3',scale:.998}).to(face,{duration:.55,y:'-=3',scale:1.006}).to(face,{duration:1.4,y:'-=1'}).to(face,{duration:.9,y:'+=1'});
+    else if(name==='greeting'||name==='handoff') emotionTl.to(face,{duration:.7,x:-8,rotation:-2}).to(face,{duration:.7,x:7,rotation:1.8}).to(face,{duration:.7,x:0,rotation:0});
+    else if(name==='proud'||name==='confident') emotionTl.to(face,{duration:1.4,y:'-=4',scale:1.022}).to(face,{duration:1.8,y:'+=2',scale:1.016}).to(face,{duration:1.2,y:'+=2',scale:1.012});
+    else if(name==='sleepy'||name==='tired'||name==='bored') emotionTl.to(face,{duration:2,y:'+=7',rotation:.6}).to(face,{duration:2.4,y:'-=4',rotation:0}).to(eyes,{duration:.8,scaleY:.58,transformOrigin:'50% 50%'},0);
+    else if(name==='stress'||name==='frustrated'||name==='annoyed'||name==='command') emotionTl.to(face,{duration:.18,x:-4,rotation:-.6}).to(face,{duration:.18,x:4,rotation:.6}).to(face,{duration:.24,x:0,rotation:0}).to(face,{duration:.8});
+    else if(name==='disappointed') emotionTl.to(face,{duration:1.2,y:'+=4',scale:.99}).to(face,{duration:1.5,y:'-=2',scale:.994}).to(face,{duration:1.2,y:'-=2'});
+    else if(name==='relieved'||name==='grateful') emotionTl.to(face,{duration:.9,y:'+=4',scale:.998}).to(face,{duration:1.2,y:'-=5',scale:1.006}).to(face,{duration:1.2,y:'+=1'});
+    else if(name==='shy') emotionTl.to(face,{duration:1.2,y:'+=2',rotation:'+=1.6'}).to(face,{duration:1.2,y:'-=2',rotation:'-=1.6'});
+    else if(name==='celebrate') emotionTl.to(face,{duration:.22,y:'-=10',scale:1.035,rotation:-1.2}).to(face,{duration:.35,y:'+=9',scale:1.012,rotation:1}).to(face,{duration:.28,y:'-=5',rotation:0}).to(face,{duration:.7,y:'+=5'});
+    else if(name==='glitch') emotionTl.to(face,{duration:.08,x:-5,opacity:.72}).to(face,{duration:.08,x:5,opacity:1}).to(face,{duration:.06,x:-2,opacity:.82}).to(face,{duration:.12,x:0,opacity:1}).to(face,{duration:1.1});
+    else if(name==='offline') emotionTl.to(face,{duration:2.2,y:'+=3',opacity:.58}).to(face,{duration:2.2,y:'-=3',opacity:.74});
+    else emotionTl.to(face,{duration:2.4,y:'+=2'}).to(face,{duration:2.4,y:'-=2'});
+  }
+  function applyEmotion(next,animate=true,source='manual'){
+    emotion=next;
+    const st=stateDef(next);
+    if(source==='manual') clearTimeout(lifeReturnTimer);
+    clearEmotionMotion();
+    const [eyeL,eyeR]=eyePaths(st.eyeL||st.eyes,st.eyeR||st.eyes), [browL,browR]=browPaths(st.browL||st.brows,st.browR||st.brows), mouth=mouthPath(st.mouth);
+    setD('eyeL',eyeL,animate); setD('eyeR',eyeR,animate);
+    setD('browL',browL,animate); setD('browR',browR,animate);
+    setD('mouth',mouth,st.talk?false:animate);
+    showContextFx(st.fx);
+    if(window.gsap) gsap.to('#faceSvg',{duration:.56,x:st.x||0,y:st.y||0,rotation:st.rot||0,scale:st.scale||1,opacity:1,transformOrigin:'50% 50%',ease:'power2.inOut',onComplete:()=>runEmotionMotion(st.motion,st)});
+    document.querySelectorAll('.emotion-btn').forEach(b=>b.classList.toggle('active',b.dataset.emotion===emotion));
+    if(st.talk && window.gsap){
+      setD('mouth',mouth,false);
+    }
+  }
+  function buildButtons(){
+    const emos=$('emotions');
+    emotionOrder.forEach(k=>{
+      const b=document.createElement('button');
+      b.type='button'; b.className='emotion-btn'; b.textContent=emotionLabels[k]; b.dataset.emotion=k;
+      b.addEventListener('click',()=>{stopDemo();clearLifeTimers();applyEmotion(k,true);scheduleLife();});
+      emos.appendChild(b);
+    });
+  }
+  function startDemo(){
+    clearLifeTimers();
+    stopDemo(false);
+    $('demo').classList.add('active');
+    let i=0;
+    demoTimer=setInterval(()=>{applyEmotion(emotionOrder[i%emotionOrder.length],true,'demo'); i++;},1550);
+    applyEmotion(emotionOrder[0],true);
+  }
+  function stopDemo(remove=true){
+    if(demoTimer){clearInterval(demoTimer);demoTimer=null;}
+    if(remove)$('demo').classList.remove('active');
+    if(remove) scheduleLife();
+  }
+  function clearLifeTimers(){
+    if(lifeTimer){clearTimeout(lifeTimer);lifeTimer=null;}
+    if(lifeReturnTimer){clearTimeout(lifeReturnTimer);lifeReturnTimer=null;}
+  }
+  function scheduleLife(){
+    clearTimeout(lifeTimer);
+    if(!lifeEnabled) return;
+    lifeTimer=setTimeout(()=>{
+      if(!lifeEnabled || demoTimer || !['idle','calm','zen','reassuring'].includes(emotion)){scheduleLife();return;}
+      const pick=lifeMoods[Math.floor(Math.random()*lifeMoods.length)];
+      applyEmotion(pick,true,'auto');
+      lifeReturnTimer=setTimeout(()=>{
+        if(lifeEnabled && !demoTimer) applyEmotion('idle',true,'auto');
+        scheduleLife();
+      },1700+Math.random()*1000);
+    },3600+Math.random()*4200);
+  }
+  function setupInteractiveGradient(){
+    const bubble=$('interactiveGradient');
+    if(!bubble) return;
+    let curX=window.innerWidth*.5, curY=window.innerHeight*.5, targetX=curX, targetY=curY;
+    function move(){
+      curX += (targetX-curX)/22;
+      curY += (targetY-curY)/22;
+      bubble.style.transform=`translate(${Math.round(curX)}px, ${Math.round(curY)}px)`;
+      gradientFrame=requestAnimationFrame(move);
+    }
+    window.addEventListener('pointermove',event=>{targetX=event.clientX; targetY=event.clientY;},{passive:true});
+    window.addEventListener('touchmove',event=>{
+      const touch=event.touches&&event.touches[0];
+      if(touch){targetX=touch.clientX; targetY=touch.clientY;}
+    },{passive:true});
+    if(gradientFrame) cancelAnimationFrame(gradientFrame);
+    move();
+  }
+  $('demo').addEventListener('click',()=>demoTimer?stopDemo():startDemo());
+  $('lifeToggle').addEventListener('change',e=>{lifeEnabled=e.target.checked;clearLifeTimers();if(lifeEnabled)scheduleLife();});
+  $('motionToggle').addEventListener('change',updateMotionSpeed);
+  $('bgSelect').addEventListener('change',e=>setBackground(e.target.value));
+  $('paletteSelect').addEventListener('change',e=>setPalette(e.target.value));
+  $('bgColorA').addEventListener('input',applyCustomColors);
+  $('bgColorB').addEventListener('input',applyCustomColors);
+  $('bgSpeed').addEventListener('input',e=>setBgSpeed(e.target.value));
+  $('bgDepth').addEventListener('input',e=>setBgDepth(e.target.value));
+  const initialParams=new URLSearchParams(window.location.search);
+  const initialBg=backgroundOptions.includes(initialParams.get('bg'))?initialParams.get('bg'):'aurora';
+  const initialPalette=resolvePaletteName(initialParams.get('palette'));
+  const initialSpeed=initialParams.get('speed')||'1';
+  const initialDepth=initialParams.get('depth')||'1';
+  const initialEmotion=emotionOrder.includes(initialParams.get('emotion'))?initialParams.get('emotion'):'idle';
+  const customA=initialParams.get('bg1')||initialParams.get('colorA');
+  const customB=initialParams.get('bg2')||initialParams.get('colorB');
+  emotion=initialEmotion;
+  setBackground(initialBg);
+  setBgSpeed(initialSpeed);
+  setBgDepth(initialDepth);
+  if(validHex(customA)&&validHex(customB)){
+    activeAccent=palettes[initialPalette].base[3];
+    $('bgColorA').value=customA;
+    $('bgColorB').value=customB;
+    applyCustomColors();
+  } else {
+    setPalette(initialPalette);
+  }
+  buildButtons();
+  setupInteractiveGradient();
+  renderSkeleton();
+  scheduleLife();
+})();
+</script>
+</body>
+</html>

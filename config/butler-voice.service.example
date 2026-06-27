@@ -1,0 +1,15 @@
+[Unit]
+Description=Butler Voice push-to-talk wrapper (EXAMPLE - not active)
+After=network.target ollama.service sound.target
+
+[Service]
+Type=oneshot
+User=arnold
+WorkingDirectory=/home/arnold/assistant/scripts
+ExecStart=/bin/bash /home/arnold/assistant/scripts/butler_voice_once.sh --duration 5 --model tiny --lang fr
+# Note: this is a oneshot push-to-talk service, not a continuous listener.
+# It would typically be triggered by a hotkey/udev rule/manual systemctl start,
+# not enabled at boot. Requires a USB microphone to be plugged in.
+
+[Install]
+WantedBy=multi-user.target

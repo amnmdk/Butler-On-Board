@@ -1,0 +1,10 @@
+# RÈGLE ABSOLUE — tests Butler
+# ─────────────────────────────
+# Jamais de commande qui change l'état physique d'un équipement pour un test de validation.
+# Utiliser uniquement des commandes en LECTURE SEULE :
+#   OK : quelle temperature, humidite, etat systeme, heure, date
+#   NOK: allume *, eteins *, mets * à %, lance scène *
+#
+# Si un test doit absolument tester un toggle (test d'intégration HA),
+# toujours faire un turn_off IMMÉDIATEMENT après le turn_on dans le même test.
+# Ne jamais laisser une lumière dans un état inconnu après un test.

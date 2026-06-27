@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#4a3580">
+<title>Butler</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{width:100%;height:100%;overflow:hidden;font-family:-apple-system,'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;}
+:root{--theme:#4a3580;--face-size:clamp(200px,62vmin,580px);--status-col:rgba(255,255,255,0.55);--msg-col:rgba(255,255,255,0.7);--panel-bg:rgba(0,0,0,0.45);--panel-border:rgba(255,255,255,0.1);--btn-bg:rgba(255,255,255,0.1);--btn-hover:rgba(255,255,255,0.2);--btn-active-bg:rgba(255,255,255,0.9);--btn-active-col:#2e1f5e;--safe-bot:env(safe-area-inset-bottom,0px);--safe-top:env(safe-area-inset-top,0px);}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.1ms!important;}}
+#bg{position:fixed;inset:0;background:var(--theme);transition:background .6s ease;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:var(--safe-top);padding-bottom:var(--safe-bot);}
+#bg::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 80% 80% at 50% 40%,rgba(255,255,255,.06) 0%,transparent 70%);pointer-events:none;}
+#face-wrap{position:relative;width:var(--face-size);height:var(--face-size);flex-shrink:0;}
+#face-svg{width:100%;height:100%;overflow:visible;}
+#face-svg *{transition:opacity .35s ease,transform .35s ease;}
+#face-ring{fill:rgba(255,255,255,.025);stroke-width:4.4;}
+#eye-l,#eye-r{filter:drop-shadow(0 0 9px rgba(255,255,255,.16));}}
+#mouth,#brow-l,#brow-r{stroke-linejoin:round;filter:drop-shadow(0 0 5px rgba(255,255,255,.12));}
+@keyframes breathe{0%,100%{transform:scale(1);}50%{transform:scale(1.012);}}
+@keyframes breathe-slow{0%,100%{transform:scale(1);}50%{transform:scale(1.008);}}
+.breathing{animation:breathe 3.8s ease-in-out infinite;}
+.breathing-slow{animation:breathe-slow 6s ease-in-out infinite;}
+@keyframes pulse-ring{0%{transform:scale(1);opacity:.6;}100%{transform:scale(1.18);opacity:0;}}
+.pulse-1{animation:pulse-ring 1.6s ease-out infinite;}
+.pulse-2{animation:pulse-ring 1.6s ease-out .55s infinite;}
+@keyframes orbit{from{transform:rotate(0deg) translateX(205px) rotate(0deg);}to{transform:rotate(360deg) translateX(205px) rotate(-360deg);}}
+.orbit-dot{animation:orbit 2.2s linear infinite;transform-origin:200px 200px;transform-box:fill-box;}
+.orbit-dot:nth-child(2){animation-delay:-.73s;}
+.orbit-dot:nth-child(3){animation-delay:-1.47s;}
+@keyframes spin{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+.spinning{animation:spin 1.2s linear infinite;transform-origin:200px 200px;}
+@keyframes success-flash{0%,100%{opacity:0;}30%{opacity:.3;}60%{opacity:0;}}
+.success-flash{animation:success-flash .9s ease-out;}
+#status-bar{margin-top:clamp(14px,3.5vmin,32px);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;}
+#status-label{font-size:clamp(11px,2.2vmin,16px);font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--status-col);transition:opacity .4s ease;}
+#message-text{font-size:clamp(12px,2.4vmin,18px);font-weight:400;color:var(--msg-col);max-width:min(480px,85vw);text-align:center;line-height:1.45;transition:opacity .4s ease;min-height:1.45em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#message-text:empty{opacity:0;}
+.corner-btn{position:fixed;background:transparent;border:none;cursor:pointer;padding:12px;border-radius:50%;color:rgba(255,255,255,.4);transition:color .2s,background .2s;touch-action:manipulation;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;z-index:100;}
+.corner-btn:hover,.corner-btn:focus-visible{color:rgba(255,255,255,.85);background:rgba(255,255,255,.1);outline:none;}
+.corner-btn svg{width:20px;height:20px;pointer-events:none;}
+#btn-debug{top:max(12px,var(--safe-top));right:12px;}
+#btn-settings{bottom:max(12px,var(--safe-bot));right:12px;}
+#btn-home{bottom:max(12px,var(--safe-bot));left:12px;}
+.panel{position:fixed;background:var(--panel-bg);border:1px solid var(--panel-border);border-radius:18px;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);padding:18px;z-index:200;opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;transform:translateY(8px);overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.panel.open{opacity:1;pointer-events:all;transform:translateY(0);}
+.panel h3{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.5);margin-bottom:14px;}
+#debug-panel{right:12px;top:max(56px,calc(var(--safe-top) + 44px));width:min(280px,calc(100vw - 24px));max-height:min(65vh,520px);}
+.state-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.state-btn{padding:9px 10px;background:var(--btn-bg);border:1px solid var(--panel-border);border-radius:10px;color:rgba(255,255,255,.8);font-size:12px;font-weight:500;cursor:pointer;text-align:center;transition:background .15s,border-color .15s;min-height:44px;touch-action:manipulation;}
+.state-btn:hover,.state-btn:focus-visible{background:var(--btn-hover);outline:none;}
+.state-btn.active{background:var(--btn-active-bg);color:var(--btn-active-col);border-color:transparent;font-weight:600;}
+#settings-panel{right:12px;bottom:max(56px,calc(var(--safe-bot) + 44px));width:min(260px,calc(100vw - 24px));}
+.theme-presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
+.preset-swatch{width:32px;height:32px;border-radius:50%;border:2px solid transparent;cursor:pointer;transition:transform .15s,border-color .15s;touch-action:manipulation;}
+.preset-swatch.active{border-color:white;transform:scale(1.15);}
+.preset-swatch:hover{transform:scale(1.1);}
+.settings-row{display:flex;align-items:center;justify-content:space-between;margin-top:12px;}
+.settings-row label{font-size:12px;color:rgba(255,255,255,.7);font-weight:500;}
+#custom-color{width:36px;height:36px;border-radius:8px;border:none;padding:2px;cursor:pointer;background:transparent;}
+@media(orientation:landscape)and(max-height:520px){:root{--face-size:clamp(140px,52vh,320px);}#status-bar{margin-top:6px;}#message-text{display:none;}.state-btn{padding:6px 8px;min-height:36px;font-size:11px;}}
+@media(max-width:480px){:root{--face-size:clamp(180px,72vmin,340px);}.panel{padding:14px;border-radius:14px;}#debug-panel{max-height:55vh;}}
+@media(min-width:481px)and(max-width:768px){:root{--face-size:clamp(260px,58vmin,460px);}}
+
+/* ─── Mode nuit ──────────────────────────────────────────── */
+body.night { --face-col: rgba(255,255,255,.7); }
+body.night #bg { filter: brightness(.38) saturate(.7); }
+body.night .corner-btn { color: rgba(255,255,255,.25); }
+body.night #status-label { opacity: .4; }
+body.night #message-text { opacity: .3; }
+body.night .panel { background: rgba(0,0,0,.7); }
+body.night .breathing { animation-duration: 7s; }
+body.night .breathing-slow { animation-duration: 10s; }
+body.night .pulse-ring { opacity: .25; }
+body.night #face-ring, body.night #mouth, body.night #brow-l, body.night #brow-r { opacity: .72; }
+
+
+/* Bouton mode nuit */
+#btn-night {
+  position: fixed;
+  top: max(12px, var(--safe-top));
+  left: 12px;
+  background: transparent; border: none; cursor: pointer;
+  padding: 12px; border-radius: 50%;
+  color: rgba(255,255,255,.4);
+  transition: color .2s, background .2s;
+  touch-action: manipulation;
+  min-width: 44px; min-height: 44px;
+  display: flex; align-items: center; justify-content: center;
+  z-index: 100;
+}
+#btn-night:hover { color: rgba(255,255,255,.85); background: rgba(255,255,255,.1); }
+#btn-night svg { width: 20px; height: 20px; }
+
+/* Indicateur SSE */
+#ws-status {
+  position: fixed;
+  bottom: max(12px, var(--safe-bot));
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  color: rgba(255,255,255,.2);
+  pointer-events: none;
+  letter-spacing: .06em;
+  transition: opacity .3s;
+}
+#ws-status.disconnected { color: rgba(255,140,0,.5); }
+
+</style>
+</head>
+<body>
+<button id="btn-night" onclick="toggleNightMode()" aria-label="Mode nuit" title="Mode nuit">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+       stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+  </svg>
+</button>
+<div id="ws-status">SSE</div>
+<div id="bg">
+  <div id="face-wrap">
+    <svg id="face-svg" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Butler — assistant animé" aria-live="polite">
+      <circle class="pulse-ring" id="pulse-2" cx="200" cy="200" r="192" fill="none" stroke="white" stroke-width="1.5" opacity="0"/>
+      <circle class="pulse-ring" id="pulse-1" cx="200" cy="200" r="192" fill="none" stroke="white" stroke-width="1.5" opacity="0"/>
+      <circle id="status-ring" cx="200" cy="200" r="186" fill="none" stroke="white" stroke-width="2" stroke-dasharray="60 1100" stroke-linecap="round" opacity="0" transform-origin="200 200"/>
+      <circle id="success-ring" cx="200" cy="200" r="180" fill="rgba(255,255,255,0.15)" opacity="0" transform-origin="200 200"/>
+      <circle id="face-ring" cx="200" cy="200" r="180" fill="none" stroke="white" stroke-width="4" transform-origin="200 200"/>
+      <g id="think-group" opacity="0" transform-origin="200 200">
+        <circle class="orbit-dot" cx="200" cy="200" r="5" fill="white" opacity="0.9"/>
+        <circle class="orbit-dot" cx="200" cy="200" r="5" fill="white" opacity="0.9"/>
+        <circle class="orbit-dot" cx="200" cy="200" r="5" fill="white" opacity="0.9"/>
+      </g>
+      <path id="brow-l" d="M 114 119 C 126 113 158 113 170 119" fill="none" stroke="white" stroke-width="4.1" stroke-linecap="round" transform-origin="142 116"/>
+      <path id="brow-r" d="M 230 119 C 242 113 274 113 286 119" fill="none" stroke="white" stroke-width="4.1" stroke-linecap="round" transform-origin="258 116"/>
+      <g id="eye-l-group" transform-origin="142 165">
+        <circle id="eye-l" cx="142" cy="165" r="26" fill="white"/>
+        <rect id="blink-l" x="116" y="161" width="52" height="8" rx="4" fill="white" opacity="0"/>
+        <path id="happy-l" d="M 116 176 Q 142 147 168 176" fill="white" clip-path="inset(0 0 50% 0)" opacity="0"/>
+      </g>
+      <g id="eye-r-group" transform-origin="258 165">
+        <circle id="eye-r" cx="258" cy="165" r="26" fill="white"/>
+        <rect id="blink-r" x="232" y="161" width="52" height="8" rx="4" fill="white" opacity="0"/>
+        <path id="happy-r" d="M 232 176 Q 258 147 284 176" fill="white" clip-path="inset(0 0 50% 0)" opacity="0"/>
+      </g>
+      <path id="mouth" d="M 150 280 C 181 294 219 294 250 280" fill="none" stroke="white" stroke-width="7.2" stroke-linecap="round" transform-origin="200 288"/>
+      <ellipse id="mouth-open" cx="200" cy="288" rx="0" ry="0" fill="white" opacity="0.88"/>
+    </svg>
+  </div>
+  <div id="status-bar">
+    <div id="status-label">En veille</div>
+    <div id="message-text"></div>
+  </div>
+</div>
+<button id="btn-debug" class="corner-btn" onclick="togglePanel('debug')" aria-label="États Butler" title="États Butler">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+</button>
+<button id="btn-settings" class="corner-btn" onclick="togglePanel('settings')" aria-label="Thème" title="Thème">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+</button>
+<button id="btn-home" class="corner-btn" onclick="window.location='/'" aria-label="Interface principale" title="Interface principale">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+</button>
+<div id="debug-panel" class="panel" role="dialog" aria-label="États Butler">
+  <h3>États Butler</h3>
+  <div class="state-grid" id="state-grid"></div>
+</div>
+<div id="settings-panel" class="panel" role="dialog" aria-label="Paramètres">
+  <h3>Thème</h3>
+  <div class="theme-presets" id="theme-presets"></div>
+  <div class="settings-row">
+    <label for="custom-color">Couleur personnalisée</label>
+    <input type="color" id="custom-color" value="#4a3580" aria-label="Choisir une couleur">
+  </div>
+</div>
+<script>
+/* ── BUTLER FACE v2 — SSE + Night Mode + Mouth Envelope ── */
+const $=id=>document.getElementById(id);
+const EL={bg:$('bg'),faceRing:$('face-ring'),statusRing:$('status-ring'),
+  successRing:$('success-ring'),pulse1:$('pulse-1'),pulse2:$('pulse-2'),
+  thinkGroup:$('think-group'),browL:$('brow-l'),browR:$('brow-r'),
+  eyeLGroup:$('eye-l-group'),eyeRGroup:$('eye-r-group'),
+  eyeL:$('eye-l'),eyeR:$('eye-r'),blinkL:$('blink-l'),blinkR:$('blink-r'),
+  happyL:$('happy-l'),happyR:$('happy-r'),mouth:$('mouth'),
+  mouthOpen:$('mouth-open'),statusLabel:$('status-label'),
+  messageText:$('message-text'),facewrap:$('face-wrap'),
+  wsStatus:$('ws-status')};
+
+const STATES={
+sleeping:{label:'En veille',eyes:{scale:1,ty:2,mode:'closed'},brows:{ty:4},mouth:{x1:160,y1:264,cx:200,cy:270,x2:240,y2:264},mouthOpen:{rx:0,ry:0},rings:{pulseOn:false,thinkOn:false,actOn:false,color:'white',opacity:.5},faceBreathing:'slow'},
+waking:{label:'Réveil',eyes:{scale:1,ty:0,mode:'normal'},brows:{ty:-4},mouth:{x1:150,y1:260,cx:200,cy:272,x2:250,y2:260},mouthOpen:{rx:0,ry:0},rings:{pulseOn:false,thinkOn:false,actOn:false,color:'white',opacity:1},faceBreathing:'normal'},
+idle:{label:'En attente',eyes:{scale:1,ty:0,mode:'normal'},brows:{ty:0},mouth:{x1:150,y1:258,cx:200,cy:274,x2:250,y2:258},mouthOpen:{rx:0,ry:0},rings:{pulseOn:false,thinkOn:false,actOn:false,color:'white',opacity:1},faceBreathing:'normal'},
+listening:{label:'Écoute',eyes:{scale:1.12,ty:-2,mode:'normal'},brows:{ty:-6},mouth:{x1:165,y1:260,cx:200,cy:268,x2:235,y2:260},mouthOpen:{rx:14,ry:10},rings:{pulseOn:true,thinkOn:false,actOn:false,color:'white',opacity:1},faceBreathing:false},
+understanding:{label:'Compréhension',eyes:{scale:.88,ty:0,mode:'squint'},brows:{ty:-2},mouth:{x1:152,y1:262,cx:200,cy:270,x2:248,y2:262},mouthOpen:{rx:0,ry:0},rings:{pulseOn:false,thinkOn:false,actOn:false,color:'white',opacity:1},faceBreathing:false},
+thinking:{label:'Réflexion',eyes:{scale:1,ty:-5,mode:'lookup'},brows:{ty:-8},mouth:{x1:160,y1:263,cx:200,cy:270,x2:240,y2:263},mouthOpen:{rx:0,ry:0},rings:{pulseOn:false,thinkOn:true,actOn:false,color:'white',opacity:1},faceBreathing:false},
+speaking:{label:'En train de parler',eyes:{scale:1,ty:0,mode:'normal'},brows:{ty:0},mouth:{x1:150,y1:258,cx:200,cy:278,x2:250,y2:258},mouthOpen:{rx:28,ry:14},rings:{pulseOn:false,thinkOn:false,actOn:false,color:'white',opacity:1},faceBreathing:false,speaking:true},
+acting:{label:'Action en cours',eyes:{scale:.92,ty:0,mode:'squint'},brows:{ty:-2},mouth:{x1:155,y1:264,cx:200,cy:270,x2:245,y2:264},mouthOpen:{rx:0,ry:0},rings:{pulseOn:false,thinkOn:false,actOn:true,color:'white',opacity:1},faceBreathing:false},
+success:{label:'Succès',eyes:{scale:1,ty:0,mode:'happy'},brows:{ty:-4},mouth:{x1:140,y1:252,cx:200,cy:286,x2:260,y2:252},mouthOpen:{rx:0,ry:0},rings:{pulseOn:false,thinkOn:false,actOn:false,color:'white',opacity:1,flash:true},faceBreathing:false},
+failed:{label:'Échec',eyes:{scale:.85,ty:6,mode:'sad'},brows:{ty:8,rotate:-6},mouth:{x1:148,y1:278,cx:200,cy:255,x2:252,y2:278},mouthOpen:{rx:0,ry:0},rings:{pulseOn:false,thinkOn:false,actOn:false,color:'rgba(255,100,100,.6)',opacity:1},faceBreathing:false},
+confused:{label:'Confusion',eyes:{scale:1,ty:0,mode:'asymmetric'},brows:{ty:0,asymmetric:true},mouth:{x1:150,y1:262,cx:188,cy:274,x2:250,y2:258},mouthOpen:{rx:0,ry:0},rings:{pulseOn:false,thinkOn:false,actOn:false,color:'white',opacity:1},faceBreathing:false},
+concerned:{label:'Préoccupé',eyes:{scale:1,ty:2,mode:'normal'},brows:{ty:2,inward:true},mouth:{x1:150,y1:272,cx:200,cy:260,x2:250,y2:272},mouthOpen:{rx:0,ry:0},rings:{pulseOn:false,thinkOn:false,actOn:false,color:'white',opacity:1},faceBreathing:false},
+serious:{label:'Sérieux',eyes:{scale:.78,ty:0,mode:'narrow'},brows:{ty:-3,rotate:3},mouth:{x1:148,y1:265,cx:200,cy:265,x2:252,y2:265},mouthOpen:{rx:0,ry:0},rings:{pulseOn:false,thinkOn:false,actOn:false,color:'white',opacity:1},faceBreathing:false},
+warning:{label:'Alerte',eyes:{scale:1.18,ty:-3,mode:'wide'},brows:{ty:-8},mouth:{x1:155,y1:260,cx:200,cy:275,x2:245,y2:260},mouthOpen:{rx:16,ry:11},rings:{pulseOn:false,thinkOn:false,actOn:false,color:'rgba(255,200,60,.8)',opacity:1},faceBreathing:false},
+apologetic:{label:'Désolé',eyes:{scale:.9,ty:4,mode:'sad'},brows:{ty:4,inward:true,rotate:8},mouth:{x1:148,y1:270,cx:200,cy:256,x2:252,y2:270},mouthOpen:{rx:0,ry:0},rings:{pulseOn:false,thinkOn:false,actOn:false,color:'white',opacity:.85},faceBreathing:false}
+};
+
+const TONE_MODS={neutral:{},helpful:{browsUp:2},happy:{eyeMode:'happy',browsUp:4},playful:{wink:true,browsUp:2},curious:{browsAsym:true},serious:{eyeMode:'squint'},concerned:{inward:true},warning:{eyeMode:'wide'},apologetic:{inward:true,eyeMode:'sad'}};
+const STATE={current:'idle',tone:'neutral',intensity:.5,message:''};
+const EYE_BASE_R=26;
+const MOUTH_Y_OFFSET=22;
+const MOUTH_X_SCALE=1;
+const MOUTH_OPEN_SCALE=1.15;
+
+function fmt(n){return Number.isInteger(n)?String(n):Number(n).toFixed(1);}
+function scaleMouth(m){
+  const cx=m.cx||200;
+  return {x1:cx+(m.x1-cx)*MOUTH_X_SCALE,y1:m.y1+MOUTH_Y_OFFSET,cx,yc:m.cy+MOUTH_Y_OFFSET,x2:cx+(m.x2-cx)*MOUTH_X_SCALE,y2:m.y2+MOUTH_Y_OFFSET};
+}
+function setMouthPath(m,extra=0){
+  const sm=scaleMouth(m);
+  const cy=sm.yc+extra;
+  const c1x=sm.x1+(sm.cx-sm.x1)*.62, c1y=sm.y1+(cy-sm.y1)*.9;
+  const c2x=sm.x2+(sm.cx-sm.x2)*.62, c2y=sm.y2+(cy-sm.y2)*.9;
+  EL.mouth.setAttribute('d',`M ${fmt(sm.x1)} ${fmt(sm.y1)} C ${fmt(c1x)} ${fmt(c1y)} ${fmt(c2x)} ${fmt(c2y)} ${fmt(sm.x2)} ${fmt(sm.y2)}`);
+}
+function setMouthOpenSize(rx,ry,m=STATES.speaking.mouth){
+  const sm=scaleMouth(m);
+  const sx=rx*MOUTH_OPEN_SCALE, sy=ry*MOUTH_OPEN_SCALE;
+  EL.mouthOpen.setAttribute('cx',fmt(sm.cx));
+  EL.mouthOpen.setAttribute('cy',fmt(Math.max(sm.y1,sm.y2)+Math.max(4,sy)*.45));
+  EL.mouthOpen.setAttribute('rx',fmt(sx));
+  EL.mouthOpen.setAttribute('ry',fmt(sy));
+  return {rx:sx,ry:sy};
+}
+function setEyeCircle(r=EYE_BASE_R,cy=165){
+  EL.eyeL.setAttribute('r',String(r)); EL.eyeR.setAttribute('r',String(r));
+  EL.eyeL.setAttribute('cy',String(cy)); EL.eyeR.setAttribute('cy',String(cy));
+}
+
+/* ── Mouth envelope (bouche synchronized avec TTS réel) ── */
+let envelopeRaf=null, envelopeData=null, envelopeIdx=0, envelopeChunkMs=60;
+
+function playMouthEnvelope(envelope, chunkMs=60) {
+  stopSpeakAnim();
+  if (!envelope || !envelope.length) { startSpeakAnim(STATES.speaking.mouth, {rx:28,ry:14}); return; }
+  envelopeData=envelope; envelopeIdx=0; envelopeChunkMs=chunkMs;
+  const maxRx=30, maxRy=16;
+  let lastT=performance.now();
+  function tick(now) {
+    const elapsed=now-lastT;
+    if (elapsed >= envelopeChunkMs) {
+      lastT=now;
+      if (envelopeIdx >= envelopeData.length) { stopSpeakAnim(); return; }
+      const lv=envelopeData[envelopeIdx++];
+      const open=setMouthOpenSize(lv*maxRx,lv*maxRy,STATES.speaking.mouth);
+      EL.mouthOpen.style.opacity=open.rx>1?'0.88':'0';
+      EL.mouth.style.opacity=open.rx>4?'0':'1';
+      setMouthPath(STATES.speaking.mouth,lv*10);
+    }
+    envelopeRaf=requestAnimationFrame(tick);
+  }
+  envelopeRaf=requestAnimationFrame(tick);
+}
+
+/* ── Eye + brow helpers ── */
+function getBrowPath(side,opts={}){
+  const{ty=0,inward=false,raise=0}=opts;
+  const L=(side==='l');
+  const b=L?{x1:114,cx:142,x2:170,y:119}:{x1:230,cx:258,x2:286,y:119};
+  const dy=-ty-raise; const y=b.y+dy;
+  const iny=inward?8:0; const ins=L?-iny:iny;
+  return `M ${b.x1} ${fmt(y+ins)} C ${fmt(b.cx-16)} ${fmt(y-7)} ${fmt(b.cx+16)} ${fmt(y-7)} ${b.x2} ${fmt(y-ins)}`;
+}
+
+function setEyeMode(mode,toneMod){
+  EL.eyeL.style.opacity=EL.eyeR.style.opacity='1';
+  EL.blinkL.style.opacity=EL.blinkR.style.opacity='0';
+  EL.happyL.style.opacity=EL.happyR.style.opacity='0';
+  setEyeCircle();
+  switch(mode){
+    case 'closed': EL.eyeL.style.opacity=EL.eyeR.style.opacity='0'; EL.blinkL.style.opacity=EL.blinkR.style.opacity='1'; break;
+    case 'happy':  setEyeCircle(28,162); break;
+    case 'sad':    setEyeCircle(22,170); break;
+    case 'wide':   setEyeCircle(32,165); break;
+    case 'narrow': setEyeCircle(20,165); break;
+    case 'squint': setEyeCircle(19,165); break;
+    case 'lookup': EL.eyeLGroup.style.transform+=' translateY(-6px)'; EL.eyeRGroup.style.transform+=' translateY(-6px)'; break;
+    case 'asymmetric': EL.eyeRGroup.style.transform+=' translateY(-5px) scale(1.1)'; break;
+  }
+  if (toneMod&&toneMod.wink) { EL.blinkL.style.opacity='1'; EL.eyeL.style.opacity='0'; }
+}
+
+/* ── Speak animation (fallback sinusoïdale si pas d'envelope) ── */
+let speakRaf=null, speakPhase=0;
+function startSpeakAnim(m,om){
+  stopSpeakAnim();
+  function tick(){
+    speakPhase+=.12; const t=(Math.sin(speakPhase)+1)/2;
+    const open=setMouthOpenSize(om.rx*t,om.ry*t,m);
+    EL.mouthOpen.style.opacity=open.rx>1?'0.88':'0'; EL.mouth.style.opacity=open.rx>4?'0':'1';
+    setMouthPath(m,t*10);
+    speakRaf=requestAnimationFrame(tick);
+  }
+  speakRaf=requestAnimationFrame(tick);
+}
+function stopSpeakAnim(){
+  if(speakRaf){cancelAnimationFrame(speakRaf);speakRaf=null;}
+  if(envelopeRaf){cancelAnimationFrame(envelopeRaf);envelopeRaf=null;}
+  setMouthOpenSize(0,0,STATES[STATE.current]?.mouth||STATES.idle.mouth);
+  EL.mouthOpen.style.opacity='0'; EL.mouth.style.opacity='1';
+}
+
+/* ── Apply state ── */
+function applyState(key,tone='neutral'){
+  const def=STATES[key]; if(!def) return;
+  const tm=TONE_MODS[tone]||{};
+  EL.statusLabel.textContent=def.label;
+  EL.faceRing.style.opacity=def.rings.opacity; EL.faceRing.style.stroke=def.rings.color;
+  EL.facewrap.className='';
+  if(def.faceBreathing==='slow') EL.facewrap.classList.add('breathing-slow');
+  else if(def.faceBreathing==='normal') EL.facewrap.classList.add('breathing');
+  const ey=def.eyes; const em=tm.eyeMode||ey.mode;
+  const tf=`translateY(${ey.ty}px) scale(${ey.scale})`;
+  EL.eyeLGroup.style.transform=tf; EL.eyeRGroup.style.transform=tf;
+  setEyeMode(em,tm);
+  const bd=def.brows; const bi=bd.inward||(tm.inward===true); const bu=tm.browsUp||0;
+  EL.browL.setAttribute('d',getBrowPath('l',{ty:bd.ty,inward:bi,raise:bu}));
+  EL.browR.setAttribute('d',getBrowPath('r',{ty:bd.ty,inward:bi,raise:bu}));
+  if(bd.asymmetric){EL.browL.setAttribute('d',getBrowPath('l',{ty:0,raise:6}));EL.browR.setAttribute('d',getBrowPath('r',{ty:0,raise:0}));}
+  const m=def.mouth;
+  setMouthPath(m);
+  const om=def.mouthOpen;
+  const open=setMouthOpenSize(om.rx||0,om.ry||0,m);
+  EL.mouthOpen.style.opacity=open.rx>0?'0.88':'0'; EL.mouth.style.opacity=open.rx>0?'0':'1';
+  const lo=def.rings.pulseOn;
+  EL.pulse1.className=lo?'pulse-ring pulse-1':'pulse-ring'; EL.pulse2.className=lo?'pulse-ring pulse-2':'pulse-ring';
+  EL.pulse1.style.opacity=lo?null:'0'; EL.pulse2.style.opacity=lo?null:'0';
+  EL.thinkGroup.style.opacity=def.rings.thinkOn?'1':'0';
+  if(def.rings.actOn){EL.statusRing.style.opacity='1';EL.statusRing.classList.add('spinning');}
+  else{EL.statusRing.style.opacity='0';EL.statusRing.classList.remove('spinning');}
+  if(def.rings.flash){EL.successRing.classList.remove('success-flash');void EL.successRing.offsetWidth;EL.successRing.classList.add('success-flash');}
+  if(def.speaking) startSpeakAnim(def.mouth,{rx:om.rx,ry:om.ry}); else stopSpeakAnim();
+}
+
+/* ── Blink ── */
+let blinkT=null;
+function scheduleBlink(){
+  clearTimeout(blinkT);
+  blinkT=setTimeout(()=>{
+    if(['idle','listening','speaking','waking'].includes(STATE.current)){
+      EL.eyeL.style.transition=EL.eyeR.style.transition='opacity .06s ease';
+      EL.eyeL.style.opacity=EL.eyeR.style.opacity='0';
+      EL.blinkL.style.opacity=EL.blinkR.style.opacity='1';
+      setTimeout(()=>{EL.eyeL.style.opacity=EL.eyeR.style.opacity='1';EL.blinkL.style.opacity=EL.blinkR.style.opacity='0';EL.eyeL.style.transition=EL.eyeR.style.transition='';},90);
+    }
+    scheduleBlink();
+  },3000+Math.random()*4000);
+}
+
+function setState(key,opts={}){
+  const{tone=STATE.tone,intensity=STATE.intensity,message=''}=opts;
+  STATE.current=key; STATE.tone=tone; STATE.intensity=intensity; STATE.message=message;
+  applyState(key,tone); EL.messageText.textContent=message;
+  document.querySelectorAll('.state-btn').forEach(b=>b.classList.toggle('active',b.dataset.state===key));
+  if(key==='success') setTimeout(()=>{if(STATE.current==='success')setState('idle');},2500);
+  else if(key==='failed') setTimeout(()=>{if(STATE.current==='failed')setState('idle');},3000);
+  else if(key==='waking') setTimeout(()=>{if(STATE.current==='waking')setState('idle');},1400);
+}
+
+/* ── SSE — connexion temps réel ── */
+let sseSource=null, sseReconnectTimer=null, pollFallbackTimer=null;
+let useFallback=false;
+
+function handleFaceSSE(e){
+  try{
+    const d=JSON.parse(e.data);
+    updateFace(d);
+  }catch(_){}
+}
+
+function connectSSE(){
+  if(sseSource){sseSource.close();}
+  sseSource=new EventSource('/api/face/stream');
+  sseSource.onopen=()=>{
+    useFallback=false;
+    clearTimeout(pollFallbackTimer);
+    clearTimeout(sseReconnectTimer);
+    EL.wsStatus.textContent=''; EL.wsStatus.className='';
+  };
+  sseSource.addEventListener('face', handleFaceSSE);
+  sseSource.onmessage=handleFaceSSE;
+  sseSource.onerror=()=>{
+    useFallback=true;
+    EL.wsStatus.textContent='offline'; EL.wsStatus.className='disconnected';
+    if(sseSource){sseSource.close();sseSource=null;}
+    startFallbackPoll();
+    clearTimeout(sseReconnectTimer);
+    sseReconnectTimer=setTimeout(connectSSE,8000);
+  };
+}
+
+function startFallbackPoll(){
+  clearTimeout(pollFallbackTimer);
+  if(!useFallback) return;
+  pollFallbackTimer=setTimeout(async()=>{
+    try{
+      const r=await fetch('/api/face/state',{signal:AbortSignal.timeout(2000)});
+      if(r.ok){const d=await r.json();if(d.state&&d.state!==STATE.current)setState(d.state,{tone:d.tone,message:d.message||''});}
+    }catch(_){}
+    startFallbackPoll();
+  },3000);
+}
+
+/* ── Night mode ── */
+function setNightMode(on){
+  document.body.classList.toggle('night',on);
+  localStorage.setItem('butler-night-mode',on?'1':'0');
+  $('btn-night').setAttribute('aria-pressed', on?'true':'false');
+}
+function toggleNightMode(){ setNightMode(!document.body.classList.contains('night')); }
+function getNightMode(){ return document.body.classList.contains('night'); }
+
+/* ── Theme ── */
+const THEMES=[
+  {label:'Indigo',color:'#4a3580'},{label:'Violet',color:'#5b21b6'},
+  {label:'Cobalt',color:'#1e40af'},{label:'Teal',color:'#0f4c6a'},
+  {label:'Forêt',color:'#14532d'},{label:'Ardoise',color:'#334155'}
+];
+function applyTheme(color){
+  document.documentElement.style.setProperty('--theme',color);
+  EL.bg.style.background=color;
+  localStorage.setItem('butler-face-theme',color);
+  $('custom-color').value=color;
+  document.querySelectorAll('.preset-swatch').forEach(s=>s.classList.toggle('active',s.dataset.color===color));
+}
+
+/* ── Debug panel ── */
+let openPanel=null;
+function togglePanel(name){
+  const p=name==='debug'?$('debug-panel'):$('settings-panel');
+  if(openPanel&&openPanel!==p) openPanel.classList.remove('open');
+  const isOpen=p.classList.toggle('open');
+  openPanel=isOpen?p:null;
+}
+document.addEventListener('pointerdown',e=>{
+  if(!openPanel) return;
+  if(!openPanel.contains(e.target)&&!e.target.closest('.corner-btn'))
+    {openPanel.classList.remove('open');openPanel=null;}
+});
+
+/* ── Public API ── */
+function updateFace(o={}){
+  if(o.state){
+    setState(o.state,{
+      tone:o.tone ?? STATE.tone,
+      intensity:o.intensity ?? STATE.intensity,
+      message:o.message ?? STATE.message ?? ''
+    });
+  }
+  if((o.state||STATE.current)==='speaking'){
+    if(Array.isArray(o.envelope) && o.envelope.length){
+      setMouthEnvelope(o.envelope, o.envelopeStepMs || o.chunk_ms || 60);
+    } else if(typeof o.voiceLevel === 'number') {
+      setVoiceLevel(o.voiceLevel);
+    }
+  }
+}
+function setAssistantState(s){setState(s,{tone:STATE.tone});}
+function setAssistantTone(t){STATE.tone=t;applyState(STATE.current,t);}
+function setSpeaking(v,t='neutral'){if(v)setState('speaking',{tone:t});else setState('idle');}
+function setListening(v){if(v)setState('listening');else setState('idle');}
+function setThinking(v){if(v)setState('thinking');else setState('idle');}
+function setUnderstanding(v){if(v)setState('understanding');else setState('idle');}
+function setActing(v){if(v)setState('acting');else setState('idle');}
+function setVoiceLevel(lv){if(STATE.current==='speaking'){const open=setMouthOpenSize(lv*34,lv*18,STATES.speaking.mouth);EL.mouthOpen.style.opacity=open.rx>1?'0.88':'0';EL.mouth.style.opacity=open.rx>4?'0':'1';setMouthPath(STATES.speaking.mouth,lv*10);}}
+function setMouthEnvelope(env,chunkMs=60){if(STATE.current==='speaking')playMouthEnvelope(env,chunkMs);}
+function setFaceTheme(c){const p=THEMES.find(t=>t.label.toLowerCase()===c.toLowerCase()||t.color===c);applyTheme(p?p.color:c);}
+function setButlerExpression(o={}){updateFace(o);}
+function getButlerExpression(){return{state:STATE.current,tone:STATE.tone,intensity:STATE.intensity,message:STATE.message,label:STATES[STATE.current]?.label||STATE.current};}
+function getButlerStates(){return Object.keys(STATES);}
+
+/* Aliases compat non-visibles */
+const setBobExpression=setButlerExpression,getBobExpression=getButlerExpression,getBobStates=getButlerStates;
+Object.assign(window,{updateFace,setAssistantState,setAssistantTone,setSpeaking,setListening,setThinking,setUnderstanding,setActing,setVoiceLevel,setMouthEnvelope,setFaceTheme,setNightMode,toggleNightMode,getNightMode,setButlerExpression,getButlerExpression,getButlerStates,setBobExpression,getBobExpression,getBobStates});
+
+/* ── Init ── */
+function buildTheme(){
+  const cp=$('theme-presets');
+  THEMES.forEach(({label,color})=>{const s=document.createElement('button');s.className='preset-swatch';s.style.background=color;s.dataset.color=color;s.title=label;s.setAttribute('aria-label',`Thème ${label}`);s.addEventListener('click',()=>applyTheme(color));cp.appendChild(s);});
+  $('custom-color').addEventListener('input',e=>applyTheme(e.target.value));
+  const saved=localStorage.getItem('butler-face-theme');
+  applyTheme(saved||THEMES[0].color);
+}
+function buildDebug(){
+  const sg=$('state-grid');
+  const sl={sleeping:'Veille',waking:'Réveil',idle:'Attente',listening:'Écoute',understanding:'Compréhension',thinking:'Réflexion',speaking:'Parole',acting:'Action',success:'Succès',failed:'Échec',confused:'Confusion',concerned:'Préoccupé',serious:'Sérieux',warning:'Alerte',apologetic:'Désolé'};
+  Object.entries(sl).forEach(([k,l])=>{const b=document.createElement('button');b.className='state-btn';b.textContent=l;b.dataset.state=k;b.setAttribute('aria-label',`État: ${l}`);b.addEventListener('click',()=>setState(k));sg.appendChild(b);});
+}
+function init(){
+  buildTheme(); buildDebug();
+  if(localStorage.getItem('butler-night-mode')==='1'||localStorage.getItem('butler-night')==='1') setNightMode(true);
+  setState('idle'); scheduleBlink();
+  connectSSE(); // SSE principal, polling en fallback automatique
+}
+document.addEventListener('DOMContentLoaded',init);
+</script>
+</body>
+</html>

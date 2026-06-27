@@ -1,0 +1,10 @@
+[Unit]
+Description=Butler Pi Cleanup Timer (EXAMPLE - NOT ACTIVE)
+Requires=butler-cleanup.service
+
+[Timer]
+OnCalendar=weekly
+Persistent=true
+
+[Install]
+WantedBy=timers.target
